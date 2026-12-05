@@ -11,6 +11,14 @@ const { sanitizeBody } = require('../../middleware/sanitize');
 router.use(authenticateAdmin);
 router.use(isSuperAdmin);
 
+// The platform must always keep at least one active super admin.
+async function wouldRemoveLastSuperAdmin(id) {
+  const [[target]] = await db.query('SELECT role, is_active FROM admins WHERE id = ?', [id]);
+  if (!target || target.role !== 'super_admin' || !target.is_active) return false;
+  const [[{ n }]] = await db.query("SELECT COUNT(*) AS n FROM admins WHERE role = 'super_admin' AND is_active = 1");
+  return Number(n) <= 1;
+}
+
 // Validation rules
 const adminValidation = [
   body('email').isEmail().normalizeEmail(),
@@ -115,6 +123,10 @@ router.put('/:id', sanitizeBody, [
       return res.status(400).json({ error: 'Cannot deactivate your own account' });
     }
 
+    if (((role !== undefined && role !== 'super_admin') || is_active === false) && await wouldRemoveLastSuperAdmin(id)) {
+      return res.status(400).json({ error: 'Keep at least one active super admin' });
+    }
+
     const updates = [];
     const params = [];
 
@@ -199,6 +211,10 @@ router.delete('/:id', async (req, res) => {
     // Prevent deleting yourself
     if (id === req.admin.id) {
       return res.status(400).json({ error: 'Cannot delete your own account' });
+    }
+
+    if (await wouldRemoveLastSuperAdmin(id)) {
+      return res.status(400).json({ error: 'Keep at least one active super admin' });
     }
 
     await db.query('DELETE FROM admins WHERE id = ?', [id]);

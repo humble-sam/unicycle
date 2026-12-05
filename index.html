@@ -3,7 +3,14 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=20260907-2" />
+  <link rel="shortcut icon" href="/favicon.ico?v=20260907-2" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <!-- Prevent caching of this HTML file -->
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
@@ -28,25 +35,30 @@
 </head>
 
 <body>
-  <!-- Global Error Handler for Debugging -->
-  <div id="debug-overlay"
-    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:white; z-index:9999; padding:20px; color:red; font-family:monospace; overflow:auto;">
-    <h3>Startup Error Detected</h3>
-    <pre id="error-content" style="background:#fff0f0; padding:10px; border:1px solid red;"></pre>
-    <button onclick="window.location.reload()" style="padding:10px; margin-top:10px;">Reload Page</button>
+  <div id="boot-fallback"
+    style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:24px;font-family:system-ui,sans-serif;text-align:center;background:#fff;color:#111;">
+    <div>
+      <h1 style="font-size:20px;margin:0 0 8px;">Unicycle is taking longer than usual to load</h1>
+      <p style="margin:0 0 16px;color:#555;">Check your connection and reload the page.</p>
+      <a href="/" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#111;color:#fff;text-decoration:none;">Reload</a>
+    </div>
   </div>
-  <script>
-    window.onerror = function (msg, url, lineNo, columnNo, error) {
-      document.getElementById('debug-overlay').style.display = 'block';
-      document.getElementById('error-content').innerText += `Error: ${msg}\nAt: ${url}:${lineNo}:${columnNo}\nStack: ${error ? error.stack : 'N/A'}\n\n`;
-      return false;
-    };
-    window.onunhandledrejection = function (event) {
-      document.getElementById('debug-overlay').style.display = 'block';
-      document.getElementById('error-content').innerText += `Unhandled Rejection: ${event.reason}\n\n`;
-    };
-  </script>
-  <div id="root"></div>
+  <div id="root"><!--
+      Static first paint of the homepage hero (same markup/classes as src/pages/Index.tsx). It makes the largest
+      text visible before the JS bundle loads; React replaces it on mount. boot-check.js removes it on other paths.
+    --><div data-prerender class="min-h-screen bg-background">
+      <div class="h-16"></div>
+      <section class="relative -mt-16 overflow-hidden pt-16">
+        <div class="sky-backdrop absolute inset-0" aria-hidden="true"></div>
+        <div class="container relative flex min-h-[78vh] flex-col items-center justify-center py-24 text-center">
+          <p class="pill surface-glass border-white/50 text-foreground/80 dark:border-white/10">The student network for buying, selling, freelancing and talking</p>
+          <h1 class="display mt-6 max-w-5xl text-balance text-[3.25rem] sm:text-7xl lg:text-[6.5rem]">Your campus, in motion.</h1>
+          <p class="mt-6 max-w-2xl text-pretty text-lg text-foreground/75 sm:text-xl">Buy and sell with verified students, find gigs and collaborators, and keep up with everything happening across your campus and city.</p>
+          <div class="mt-10 h-12"></div>
+        </div>
+      </section>
+    </div></div>
+  <script src="/boot-check.js"></script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 

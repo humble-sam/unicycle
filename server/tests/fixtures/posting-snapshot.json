@@ -1,0 +1,943 @@
+[
+  {
+    "step": "create text (default mode)",
+    "status": 201,
+    "body": {
+      "pendingApproval": false,
+      "post": {
+        "author": {
+          "handle": "<handle>",
+          "isAnonymous": true,
+          "isMine": true,
+          "name": "<alias>"
+        },
+        "body": "Body **bold**",
+        "commentCount": 0,
+        "community": {
+          "accent": "emerald",
+          "icon": "sparkles",
+          "id": "<uuid>",
+          "name": "Skill Zone",
+          "slug": "skill-zone",
+          "template": "career"
+        },
+        "createdAt": "<date>",
+        "downvotes": 0,
+        "editedAt": null,
+        "id": "<uuid>",
+        "isAnnouncement": false,
+        "isAnonymous": true,
+        "isLocked": false,
+        "isPinned": false,
+        "link": null,
+        "listing": null,
+        "media": [],
+        "poll": null,
+        "removedReason": null,
+        "score": 0,
+        "status": "published",
+        "title": "Snapshot text post",
+        "type": "text",
+        "upvotes": 0,
+        "url": null,
+        "viewer": {
+          "canModerate": false,
+          "isAuthor": true,
+          "saved": false,
+          "vote": 0
+        }
+      }
+    }
+  },
+  {
+    "step": "create text (real name)",
+    "status": 201,
+    "body": {
+      "pendingApproval": false,
+      "post": {
+        "author": {
+          "handle": "<handle>",
+          "isAnonymous": false,
+          "isMine": true,
+          "name": "Posting Alice"
+        },
+        "body": "Hi",
+        "commentCount": 0,
+        "community": {
+          "accent": "emerald",
+          "icon": "sparkles",
+          "id": "<uuid>",
+          "name": "Skill Zone",
+          "slug": "skill-zone",
+          "template": "career"
+        },
+        "createdAt": "<date>",
+        "downvotes": 0,
+        "editedAt": null,
+        "id": "<uuid>",
+        "isAnnouncement": false,
+        "isAnonymous": false,
+        "isLocked": false,
+        "isPinned": false,
+        "link": null,
+        "listing": null,
+        "media": [],
+        "poll": null,
+        "removedReason": null,
+        "score": 0,
+        "status": "published",
+        "title": "Snapshot named post",
+        "type": "text",
+        "upvotes": 0,
+        "url": null,
+        "viewer": {
+          "canModerate": false,
+          "isAuthor": true,
+          "saved": false,
+          "vote": 0
+        }
+      }
+    }
+  },
+  {
+    "step": "create link",
+    "status": 201,
+    "body": {
+      "pendingApproval": false,
+      "post": {
+        "author": {
+          "handle": "<handle>",
+          "isAnonymous": false,
+          "isMine": true,
+          "name": "Posting Alice"
+        },
+        "body": null,
+        "commentCount": 0,
+        "community": {
+          "accent": "emerald",
+          "icon": "sparkles",
+          "id": "<uuid>",
+          "name": "Skill Zone",
+          "slug": "skill-zone",
+          "template": "career"
+        },
+        "createdAt": "<date>",
+        "downvotes": 0,
+        "editedAt": null,
+        "id": "<uuid>",
+        "isAnnouncement": false,
+        "isAnonymous": false,
+        "isLocked": false,
+        "isPinned": false,
+        "link": {
+          "description": null,
+          "image": null,
+          "title": null,
+          "url": "https://example.com/a"
+        },
+        "listing": null,
+        "media": [],
+        "poll": null,
+        "removedReason": null,
+        "score": 0,
+        "status": "published",
+        "title": "Snapshot link post",
+        "type": "link",
+        "upvotes": 0,
+        "url": "https://example.com/a",
+        "viewer": {
+          "canModerate": false,
+          "isAuthor": true,
+          "saved": false,
+          "vote": 0
+        }
+      }
+    }
+  },
+  {
+    "step": "create poll",
+    "status": 201,
+    "body": {
+      "pendingApproval": false,
+      "post": {
+        "author": {
+          "handle": "<handle>",
+          "isAnonymous": true,
+          "isMine": true,
+          "name": "<alias>"
+        },
+        "body": null,
+        "commentCount": 0,
+        "community": {
+          "accent": "emerald",
+          "icon": "sparkles",
+          "id": "<uuid>",
+          "name": "Skill Zone",
+          "slug": "skill-zone",
+          "template": "career"
+        },
+        "createdAt": "<date>",
+        "downvotes": 0,
+        "editedAt": null,
+        "id": "<uuid>",
+        "isAnnouncement": false,
+        "isAnonymous": true,
+        "isLocked": false,
+        "isPinned": false,
+        "link": null,
+        "listing": null,
+        "media": [],
+        "poll": {
+          "myOptionId": null,
+          "options": [
+            {
+              "id": "<uuid>",
+              "label": "Yes",
+              "votes": 0
+            },
+            {
+              "id": "<uuid>",
+              "label": "No",
+              "votes": 0
+            }
+          ],
+          "totalVotes": 0
+        },
+        "removedReason": null,
+        "score": 0,
+        "status": "published",
+        "title": "Snapshot poll",
+        "type": "poll",
+        "upvotes": 0,
+        "url": null,
+        "viewer": {
+          "canModerate": false,
+          "isAuthor": true,
+          "saved": false,
+          "vote": 0
+        }
+      }
+    }
+  },
+  {
+    "step": "reject media",
+    "status": 400,
+    "body": {
+      "code": "validation",
+      "error": "Images, videos and files cannot be posted in communities",
+      "field": "mediaIds"
+    }
+  },
+  {
+    "step": "reject short title",
+    "status": 400,
+    "body": {
+      "code": "validation",
+      "error": "Title must be 3–300 characters",
+      "field": "title"
+    }
+  },
+  {
+    "step": "read as other",
+    "status": 200,
+    "body": {
+      "post": {
+        "author": {
+          "handle": "<handle>",
+          "isAnonymous": true,
+          "isMine": false,
+          "name": "<alias>"
+        },
+        "body": "Body **bold**",
+        "commentCount": 0,
+        "community": {
+          "accent": "emerald",
+          "icon": "sparkles",
+          "id": "<uuid>",
+          "name": "Skill Zone",
+          "slug": "skill-zone",
+          "template": "career"
+        },
+        "createdAt": "<date>",
+        "downvotes": 0,
+        "editedAt": null,
+        "id": "<uuid>",
+        "isAnnouncement": false,
+        "isAnonymous": true,
+        "isLocked": false,
+        "isPinned": false,
+        "link": null,
+        "listing": null,
+        "media": [],
+        "poll": null,
+        "removedReason": null,
+        "score": 0,
+        "status": "published",
+        "title": "Snapshot text post",
+        "type": "text",
+        "upvotes": 0,
+        "url": null,
+        "viewer": {
+          "canModerate": false,
+          "isAuthor": false,
+          "saved": false,
+          "vote": 0
+        }
+      }
+    }
+  },
+  {
+    "step": "read as guest",
+    "status": 200,
+    "body": {
+      "post": {
+        "author": {
+          "handle": "<handle>",
+          "isAnonymous": true,
+          "isMine": false,
+          "name": "<alias>"
+        },
+        "body": "Body **bold**",
+        "commentCount": 0,
+        "community": {
+          "accent": "emerald",
+          "icon": "sparkles",
+          "id": "<uuid>",
+          "name": "Skill Zone",
+          "slug": "skill-zone",
+          "template": "career"
+        },
+        "createdAt": "<date>",
+        "downvotes": 0,
+        "editedAt": null,
+        "id": "<uuid>",
+        "isAnnouncement": false,
+        "isAnonymous": true,
+        "isLocked": false,
+        "isPinned": false,
+        "link": null,
+        "listing": null,
+        "media": [],
+        "poll": null,
+        "removedReason": null,
+        "score": 0,
+        "status": "published",
+        "title": "Snapshot text post",
+        "type": "text",
+        "upvotes": 0,
+        "url": null,
+        "viewer": {
+          "canModerate": false,
+          "isAuthor": false,
+          "saved": false,
+          "vote": 0
+        }
+      }
+    }
+  },
+  {
+    "step": "upvote",
+    "status": 200,
+    "body": {
+      "downvotes": 0,
+      "score": 1,
+      "upvotes": 1,
+      "vote": 1
+    }
+  },
+  {
+    "step": "self vote",
+    "status": 400,
+    "body": {
+      "code": "self_vote",
+      "error": "You cannot vote on your own post"
+    }
+  },
+  {
+    "step": "downvote",
+    "status": 200,
+    "body": {
+      "downvotes": 1,
+      "score": -1,
+      "upvotes": 0,
+      "vote": -1
+    }
+  },
+  {
+    "step": "unvote",
+    "status": 200,
+    "body": {
+      "downvotes": 0,
+      "score": 0,
+      "upvotes": 0,
+      "vote": 0
+    }
+  },
+  {
+    "step": "comment (default mode)",
+    "status": 201,
+    "body": {
+      "comment": {
+        "author": {
+          "handle": "<handle>",
+          "isAnonymous": true,
+          "isMine": true,
+          "name": "<alias>"
+        },
+        "body": "First comment",
+        "createdAt": "<date>",
+        "depth": 0,
+        "downvotes": 0,
+        "editedAt": null,
+        "id": "<uuid>",
+        "isAnonymous": true,
+        "parentId": null,
+        "postId": "<uuid>",
+        "score": 0,
+        "status": "published",
+        "upvotes": 0,
+        "viewer": {
+          "canModerate": false,
+          "isAuthor": true,
+          "vote": 0
+        }
+      }
+    }
+  },
+  {
+    "step": "reply (real name)",
+    "status": 201,
+    "body": {
+      "comment": {
+        "author": {
+          "handle": "<handle>",
+          "isAnonymous": false,
+          "isMine": true,
+          "name": "Posting Alice"
+        },
+        "body": "A reply",
+        "createdAt": "<date>",
+        "depth": 1,
+        "downvotes": 0,
+        "editedAt": null,
+        "id": "<uuid>",
+        "isAnonymous": false,
+        "parentId": "<uuid>",
+        "postId": "<uuid>",
+        "score": 0,
+        "status": "published",
+        "upvotes": 0,
+        "viewer": {
+          "canModerate": false,
+          "isAuthor": true,
+          "vote": 0
+        }
+      }
+    }
+  },
+  {
+    "step": "edit comment",
+    "status": 200,
+    "body": {
+      "body": "First comment (edited)",
+      "editedAt": "<date>",
+      "ok": true
+    }
+  },
+  {
+    "step": "edit comment as other",
+    "status": 403,
+    "body": {
+      "code": "forbidden",
+      "error": "You can only edit your own comments"
+    }
+  },
+  {
+    "step": "vote comment",
+    "status": 200,
+    "body": {
+      "downvotes": 0,
+      "score": 1,
+      "upvotes": 1,
+      "vote": 1
+    }
+  },
+  {
+    "step": "list comments",
+    "status": 200,
+    "body": {
+      "comments": [
+        {
+          "author": {
+            "handle": "<handle>",
+            "isAnonymous": true,
+            "isMine": true,
+            "name": "<alias>"
+          },
+          "body": "First comment (edited)",
+          "createdAt": "<date>",
+          "depth": 0,
+          "downvotes": 0,
+          "editedAt": "<date>",
+          "id": "<uuid>",
+          "isAnonymous": true,
+          "parentId": null,
+          "postId": "<uuid>",
+          "score": 1,
+          "status": "published",
+          "upvotes": 1,
+          "viewer": {
+            "canModerate": false,
+            "isAuthor": true,
+            "vote": 0
+          }
+        },
+        {
+          "author": {
+            "handle": "<handle>",
+            "isAnonymous": false,
+            "isMine": false,
+            "name": "Posting Alice"
+          },
+          "body": "A reply",
+          "createdAt": "<date>",
+          "depth": 1,
+          "downvotes": 0,
+          "editedAt": null,
+          "id": "<uuid>",
+          "isAnonymous": false,
+          "parentId": "<uuid>",
+          "postId": "<uuid>",
+          "score": 0,
+          "status": "published",
+          "upvotes": 0,
+          "viewer": {
+            "canModerate": false,
+            "isAuthor": false,
+            "vote": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "step": "edit post",
+    "status": 200,
+    "body": {
+      "post": {
+        "author": {
+          "handle": "<handle>",
+          "isAnonymous": true,
+          "isMine": true,
+          "name": "<alias>"
+        },
+        "body": "Edited body",
+        "commentCount": 2,
+        "community": {
+          "accent": "emerald",
+          "icon": "sparkles",
+          "id": "<uuid>",
+          "name": "Skill Zone",
+          "slug": "skill-zone",
+          "template": "career"
+        },
+        "createdAt": "<date>",
+        "downvotes": 0,
+        "editedAt": "<date>",
+        "id": "<uuid>",
+        "isAnnouncement": false,
+        "isAnonymous": true,
+        "isLocked": false,
+        "isPinned": false,
+        "link": null,
+        "listing": null,
+        "media": [],
+        "poll": null,
+        "removedReason": null,
+        "score": 0,
+        "status": "published",
+        "title": "Snapshot text post",
+        "type": "text",
+        "upvotes": 0,
+        "url": null,
+        "viewer": {
+          "canModerate": false,
+          "isAuthor": true,
+          "saved": false,
+          "vote": 0
+        }
+      }
+    }
+  },
+  {
+    "step": "edit post as other",
+    "status": 403,
+    "body": {
+      "code": "forbidden",
+      "error": "You can only edit your own posts"
+    }
+  },
+  {
+    "step": "save",
+    "status": 200,
+    "body": {
+      "saved": true
+    }
+  },
+  {
+    "step": "saved list",
+    "status": 200,
+    "body": {
+      "posts": [
+        {
+          "author": {
+            "handle": "<handle>",
+            "isAnonymous": true,
+            "isMine": false,
+            "name": "<alias>"
+          },
+          "body": "Edited body",
+          "commentCount": 2,
+          "community": {
+            "accent": "emerald",
+            "icon": "sparkles",
+            "id": "<uuid>",
+            "name": "Skill Zone",
+            "slug": "skill-zone",
+            "template": "career"
+          },
+          "createdAt": "<date>",
+          "downvotes": 0,
+          "editedAt": "<date>",
+          "id": "<uuid>",
+          "isAnnouncement": false,
+          "isAnonymous": true,
+          "isLocked": false,
+          "isPinned": false,
+          "link": null,
+          "listing": null,
+          "media": [],
+          "poll": null,
+          "removedReason": null,
+          "score": 0,
+          "status": "published",
+          "title": "Snapshot text post",
+          "type": "text",
+          "upvotes": 0,
+          "url": null,
+          "viewer": {
+            "canModerate": false,
+            "isAuthor": false,
+            "saved": true,
+            "vote": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "step": "unsave",
+    "status": 200,
+    "body": {
+      "saved": false
+    }
+  },
+  {
+    "step": "poll vote",
+    "status": 200,
+    "body": {
+      "poll": {
+        "myOptionId": "<uuid>",
+        "options": [
+          {
+            "id": "<uuid>",
+            "label": "Yes",
+            "votes": 1
+          },
+          {
+            "id": "<uuid>",
+            "label": "No",
+            "votes": 0
+          }
+        ],
+        "totalVotes": 1
+      }
+    }
+  },
+  {
+    "step": "report",
+    "status": 201,
+    "body": {
+      "message": "Thanks — moderators will review this.",
+      "ok": true
+    }
+  },
+  {
+    "step": "community feed (new)",
+    "status": 200,
+    "body": {
+      "feed": "community",
+      "hasMore": false,
+      "nextOffset": null,
+      "posts": [
+        {
+          "author": {
+            "handle": "<handle>",
+            "isAnonymous": false,
+            "isMine": false,
+            "name": "Posting Alice"
+          },
+          "body": null,
+          "commentCount": 0,
+          "community": {
+            "accent": "emerald",
+            "icon": "sparkles",
+            "id": "<uuid>",
+            "name": "Skill Zone",
+            "slug": "skill-zone",
+            "template": "career"
+          },
+          "createdAt": "<date>",
+          "downvotes": 0,
+          "editedAt": null,
+          "id": "<uuid>",
+          "isAnnouncement": false,
+          "isAnonymous": false,
+          "isLocked": false,
+          "isPinned": false,
+          "link": {
+            "description": null,
+            "image": null,
+            "title": null,
+            "url": "https://example.com/a"
+          },
+          "listing": null,
+          "media": [],
+          "poll": null,
+          "removedReason": null,
+          "score": 0,
+          "status": "published",
+          "title": "Snapshot link post",
+          "type": "link",
+          "upvotes": 0,
+          "url": "https://example.com/a",
+          "viewer": {
+            "canModerate": false,
+            "isAuthor": false,
+            "saved": false,
+            "vote": 0
+          }
+        },
+        {
+          "author": {
+            "handle": "<handle>",
+            "isAnonymous": false,
+            "isMine": false,
+            "name": "Posting Alice"
+          },
+          "body": "Hi",
+          "commentCount": 0,
+          "community": {
+            "accent": "emerald",
+            "icon": "sparkles",
+            "id": "<uuid>",
+            "name": "Skill Zone",
+            "slug": "skill-zone",
+            "template": "career"
+          },
+          "createdAt": "<date>",
+          "downvotes": 0,
+          "editedAt": null,
+          "id": "<uuid>",
+          "isAnnouncement": false,
+          "isAnonymous": false,
+          "isLocked": false,
+          "isPinned": false,
+          "link": null,
+          "listing": null,
+          "media": [],
+          "poll": null,
+          "removedReason": null,
+          "score": 0,
+          "status": "published",
+          "title": "Snapshot named post",
+          "type": "text",
+          "upvotes": 0,
+          "url": null,
+          "viewer": {
+            "canModerate": false,
+            "isAuthor": false,
+            "saved": false,
+            "vote": 0
+          }
+        },
+        {
+          "author": {
+            "handle": "<handle>",
+            "isAnonymous": true,
+            "isMine": false,
+            "name": "<alias>"
+          },
+          "body": null,
+          "commentCount": 0,
+          "community": {
+            "accent": "emerald",
+            "icon": "sparkles",
+            "id": "<uuid>",
+            "name": "Skill Zone",
+            "slug": "skill-zone",
+            "template": "career"
+          },
+          "createdAt": "<date>",
+          "downvotes": 0,
+          "editedAt": null,
+          "id": "<uuid>",
+          "isAnnouncement": false,
+          "isAnonymous": true,
+          "isLocked": false,
+          "isPinned": false,
+          "link": null,
+          "listing": null,
+          "media": [],
+          "poll": {
+            "myOptionId": "<uuid>",
+            "options": [
+              {
+                "id": "<uuid>",
+                "label": "Yes",
+                "votes": 1
+              },
+              {
+                "id": "<uuid>",
+                "label": "No",
+                "votes": 0
+              }
+            ],
+            "totalVotes": 1
+          },
+          "removedReason": null,
+          "score": 0,
+          "status": "published",
+          "title": "Snapshot poll",
+          "type": "poll",
+          "upvotes": 0,
+          "url": null,
+          "viewer": {
+            "canModerate": false,
+            "isAuthor": false,
+            "saved": false,
+            "vote": 0
+          }
+        },
+        {
+          "author": {
+            "handle": "<handle>",
+            "isAnonymous": true,
+            "isMine": false,
+            "name": "<alias>"
+          },
+          "body": "Edited body",
+          "commentCount": 2,
+          "community": {
+            "accent": "emerald",
+            "icon": "sparkles",
+            "id": "<uuid>",
+            "name": "Skill Zone",
+            "slug": "skill-zone",
+            "template": "career"
+          },
+          "createdAt": "<date>",
+          "downvotes": 0,
+          "editedAt": "<date>",
+          "id": "<uuid>",
+          "isAnnouncement": false,
+          "isAnonymous": true,
+          "isLocked": false,
+          "isPinned": false,
+          "link": null,
+          "listing": null,
+          "media": [],
+          "poll": null,
+          "removedReason": null,
+          "score": 0,
+          "status": "published",
+          "title": "Snapshot text post",
+          "type": "text",
+          "upvotes": 0,
+          "url": null,
+          "viewer": {
+            "canModerate": false,
+            "isAuthor": false,
+            "saved": false,
+            "vote": 0
+          }
+        }
+      ],
+      "sort": "new"
+    }
+  },
+  {
+    "step": "delete as other",
+    "status": 404,
+    "body": {
+      "code": "not_found",
+      "error": "Post not found"
+    }
+  },
+  {
+    "step": "delete",
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "step": "read deleted",
+    "status": 200,
+    "body": {
+      "post": {
+        "author": {
+          "handle": "<handle>",
+          "isAnonymous": false,
+          "isMine": false,
+          "name": "Posting Alice"
+        },
+        "body": null,
+        "commentCount": 0,
+        "community": {
+          "accent": "emerald",
+          "icon": "sparkles",
+          "id": "<uuid>",
+          "name": "Skill Zone",
+          "slug": "skill-zone",
+          "template": "career"
+        },
+        "createdAt": "<date>",
+        "downvotes": 0,
+        "editedAt": null,
+        "id": "<uuid>",
+        "isAnnouncement": false,
+        "isAnonymous": false,
+        "isLocked": false,
+        "isPinned": false,
+        "link": null,
+        "listing": null,
+        "media": [],
+        "poll": null,
+        "removedReason": null,
+        "score": 0,
+        "status": "deleted",
+        "title": "[deleted]",
+        "type": "text",
+        "upvotes": 0,
+        "url": null,
+        "viewer": {
+          "canModerate": false,
+          "isAuthor": false,
+          "saved": false,
+          "vote": 0
+        }
+      }
+    }
+  }
+]

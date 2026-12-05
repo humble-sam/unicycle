@@ -1,0 +1,38 @@
+# Unicycle — public_html/.htaccess (Hostinger: LiteSpeed + Passenger Node.js)
+PassengerAppRoot /home/u577333243/domains/unicycle.digital/public_html
+PassengerAppType node
+PassengerNodejs /opt/alt/alt-nodejs22/root/bin/node
+PassengerStartupFile server/src/index.js
+PassengerBaseURI /
+
+# Never serve source, dependencies, logs, docs or config from the web root. Only the built frontend
+# (index.html, assets/, top-level static files) and the Node app (everything else) are reachable.
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^(server|src|node_modules|docs|deploy|tmp|e2e|public|dist/\.vite|\.builds|\.githooks)(/|$) - [F,L,NC]
+RewriteRule (^|/)\.(?!well-known/) - [F,L]
+RewriteRule \.(log|md|sql|ts|tsx|lock|sh|env|example|cjs|mjs)$ - [F,L,NC]
+RewriteRule ^(package(-lock)?|components|tsconfig(\.\w+)?|eslint\.config)\.(json|js)$ - [F,L,NC]
+</IfModule>
+
+<FilesMatch "^(index\.html|boot-check\.js|sw\.js)$">
+    FileETag None
+    <IfModule mod_headers.c>
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    # The homepage is served by LiteSpeed directly, so Node's security headers must be set here too.
+    <FilesMatch "^index\.html$">
+        Header set Content-Security-Policy "default-src 'self'; base-uri 'self'; font-src 'self' https: data:; form-action 'self'; frame-ancestors 'self'; img-src 'self' data: blob: https:; media-src 'self' blob:; object-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; frame-src 'self' https://accounts.google.com/gsi/; script-src-attr 'none'; style-src 'self' https: 'unsafe-inline'; connect-src 'self' https://accounts.google.com/gsi/; upgrade-insecure-requests"
+        Header set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+        Header set X-Content-Type-Options "nosniff"
+        Header set Referrer-Policy "strict-origin-when-cross-origin"
+        Header set X-Frame-Options "SAMEORIGIN"
+    </FilesMatch>
+</IfModule>
+
+<IfModule LiteSpeed>
+CacheDisable public /
+</IfModule>

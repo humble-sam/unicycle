@@ -1,8 +1,11 @@
 import { useState, useEffect } from "react";
+import { FlatForm } from "@/components/market/FlatForm";
+import type { Listing } from "@/components/market/flats";
 import { useNavigate, useParams } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ImageUpload from "@/components/ImageUpload";
+import { VisibilityChoice } from "./SellPage";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
@@ -20,6 +23,7 @@ import {
   IndianRupee,
   Loader2,
   Save,
+  AlertCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { authApi, productsApi } from "@/lib/api";
@@ -61,6 +65,8 @@ const EditProductPage = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [productEditingEnabled, setProductEditingEnabled] = useState(true);
+  // Flats have their own form (round 3); everything else uses the generic one below.
+  const [flatListing, setFlatListing] = useState<Listing | null>(null);
   const [formData, setFormData] = useState({
     category: "",
     condition: "",
@@ -69,6 +75,7 @@ const EditProductPage = () => {
     price: "",
     negotiable: true,
     images: [] as string[],
+    visibility: "college" as "college" | "city",
   });
 
   useEffect(() => {
@@ -119,11 +126,12 @@ const EditProductPage = () => {
       const data = await productsApi.getById(id);
       
       // Check if user owns this product
-      if (data.user_id !== userId) {
+      if (!data.is_mine) {
         toast.error("You don't have permission to edit this product");
-        navigate("/dashboard");
+        navigate("/browse?mine=1");
         return;
       }
+      if (data.category === "flats") setFlatListing(data as unknown as Listing);
 
       setFormData({
         category: data.category,
@@ -133,11 +141,12 @@ const EditProductPage = () => {
         price: data.price.toString(),
         negotiable: data.negotiable ?? true,
         images: Array.isArray(data.images) ? data.images : [],
+        visibility: data.visibility === "city" ? "city" : "college",
       });
       setIsLoading(false);
     } catch (error: any) {
       toast.error(error.message || "Product not found");
-      navigate("/dashboard");
+      navigate("/browse?mine=1");
     }
   };
 
@@ -162,10 +171,11 @@ const EditProductPage = () => {
         condition: formData.condition,
         negotiable: formData.negotiable,
         images: formData.images,
+        visibility: formData.visibility,
       });
 
       toast.success("Listing updated successfully!");
-      navigate("/dashboard");
+      navigate("/browse?mine=1");
     } catch (error: any) {
       toast.error(error.message || "Failed to update listing");
     } finally {
@@ -186,6 +196,19 @@ const EditProductPage = () => {
   }
 
   // Check if product editing is disabled
+  if (flatListing && productEditingEnabled) {
+    return (
+      <div className="flex min-h-[100dvh] flex-col bg-background">
+        <Header />
+        <main id="main" className="container max-w-2xl flex-1 px-4 py-6">
+          <h1 className="display mb-5 text-3xl">Edit flat / room / PG</h1>
+          <FlatForm existing={flatListing} />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   if (!productEditingEnabled) {
     return (
       <div className="min-h-screen flex flex-col bg-background">
@@ -198,7 +221,7 @@ const EditProductPage = () => {
                 Product editing is currently disabled. Please check back later or contact support.
               </AlertDescription>
             </Alert>
-            <Button variant="outline" onClick={() => navigate("/dashboard")}>
+            <Button variant="outline" onClick={() => navigate("/browse?mine=1")}>
               Return to Dashboard
             </Button>
           </div>
@@ -218,7 +241,7 @@ const EditProductPage = () => {
           <div className="mb-8">
             <Button
               variant="ghost"
-              onClick={() => navigate("/dashboard")}
+              onClick={() => navigate("/browse?mine=1")}
               className="mb-4"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
@@ -382,6 +405,8 @@ const EditProductPage = () => {
                 </div>
               )}
 
+              <VisibilityChoice value={formData.visibility} onChange={(visibility) => setFormData({ ...formData, visibility })} />
+
               {/* Negotiable Toggle */}
               {formData.category !== "giveaways" && (
                 <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50 border border-border">
@@ -414,7 +439,7 @@ const EditProductPage = () => {
             <div className="flex gap-4 pt-4">
               <Button
                 variant="outline"
-                onClick={() => navigate("/dashboard")}
+                onClick={() => navigate("/browse?mine=1")}
                 className="flex-1"
               >
                 Cancel

@@ -1,337 +1,158 @@
+/**
+ * Admin — marketplace listings across every scope (round 2, section 12). Admins see everything; filters by college,
+ * city, visibility (college | city), status and category. Seller is shown by name and college, as the marketplace
+ * itself shows them (no email or phone).
+ */
 const express = require('express');
 const router = express.Router();
-const { body, validationResult } = require('express-validator');
+const { body, param, query } = require('express-validator');
 const db = require('../../config/database');
+const { cleanText } = require('../../modules/moderation/filter');
+const { asyncHandler, validate, notFound, badRequest, errorHandler } = require('../../modules/core/http');
 const { authenticateAdmin, isAdmin, isModerator, logActivity } = require('../../middleware/adminAuth');
-const { sanitizeBody } = require('../../middleware/sanitize');
 
-// Apply auth to all routes
 router.use(authenticateAdmin);
 
-// Get all products (paginated)
-router.get('/', async (req, res) => {
-  try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 25;
-    const offset = (page - 1) * limit;
-    const search = req.query.search || '';
-    const category = req.query.category || '';
-    const status = req.query.status || ''; // 'active', 'inactive', 'flagged', 'all'
-    const sort = req.query.sort || 'created_at';
-    const order = req.query.order === 'asc' ? 'ASC' : 'DESC';
+const log = (req, action, id, details) => logActivity(req.admin.id, action, 'product', id, details, req.ip);
 
-    let whereClause = '1=1';
-    const params = [];
+const SELECT = `p.id, p.title, p.description, p.price, p.category, p.\`condition\`, p.negotiable, p.images, p.is_active, p.is_flagged,
+  p.flag_reason, p.view_count, p.created_at, p.updated_at, p.user_id, p.visibility, p.college_id, p.city_id,
+  p.sold_at, p.deleted_at, p.deleted_by, p.flat_type, p.deposit, p.furnishing, p.bedrooms, p.bathrooms, p.locality, p.available_from,
+  p.preferred_tenant, p.amenities,
+  co.name AS college_name, ci.name AS city_name, pr.full_name AS seller_name, u.is_suspended AS seller_suspended,
+  (u.deleted_at IS NOT NULL) AS seller_deleted,
+  (SELECT COUNT(*) FROM product_reports r WHERE r.product_id = p.id AND r.status = 'pending') AS open_reports,
+  (SELECT COUNT(*) FROM reports r WHERE r.target_type = 'listing' AND r.target_id = p.id AND r.status = 'open') AS open_reports_new`;
+const JOINS = `LEFT JOIN profiles pr ON p.user_id = pr.user_id LEFT JOIN users u ON p.user_id = u.id
+  LEFT JOIN colleges co ON co.id = p.college_id LEFT JOIN cities ci ON ci.id = p.city_id`;
 
-    if (search) {
-      whereClause += ' AND (p.title LIKE ? OR p.description LIKE ?)';
-      params.push(`%${search}%`, `%${search}%`);
-    }
-
-    if (category) {
-      whereClause += ' AND p.category = ?';
-      params.push(category);
-    }
-
-    if (status === 'active') {
-      whereClause += ' AND p.is_active = TRUE';
-    } else if (status === 'inactive') {
-      whereClause += ' AND p.is_active = FALSE';
-    } else if (status === 'flagged') {
-      whereClause += ' AND p.is_flagged = TRUE';
-    }
-
-    // Get products
-    const [products] = await db.query(`
-      SELECT
-        p.id,
-        p.title,
-        p.description,
-        p.price,
-        p.category,
-        p.condition,
-        p.negotiable,
-        p.images,
-        p.college,
-        p.is_active,
-        p.is_flagged,
-        p.flag_reason,
-        p.view_count,
-        p.created_at,
-        p.updated_at,
-        p.user_id,
-        pr.full_name as seller_name,
-        pr.avatar_url as seller_avatar,
-        u.email as seller_email,
-        u.is_suspended as seller_suspended
-      FROM products p
-      LEFT JOIN profiles pr ON p.user_id = pr.user_id
-      LEFT JOIN users u ON p.user_id = u.id
-      WHERE ${whereClause}
-      ORDER BY ${sort === 'views' ? 'p.view_count' : sort === 'price' ? 'p.price' : 'p.' + sort} ${order}
-      LIMIT ? OFFSET ?
-    `, [...params, limit, offset]);
-
-    // Get total count
-    const [[{ total }]] = await db.query(`
-      SELECT COUNT(*) as total FROM products p WHERE ${whereClause}
-    `, params);
-
-    res.json({
-      products,
-      pagination: {
-        total,
-        page,
-        limit,
-        pages: Math.ceil(total / limit)
-      }
-    });
-  } catch (error) {
-    console.error('Get products error:', error);
-    res.status(500).json({ error: 'Failed to fetch products' });
-  }
+const shape = (p) => ({
+  ...p, open_reports: Number(p.open_reports || 0) + Number(p.open_reports_new || 0), open_reports_new: undefined,
+  is_sold: Boolean(p.sold_at), is_deleted: Boolean(p.deleted_at),
+  flat: require('../../modules/marketplace/listings').serializeFlat(p),
 });
 
-// Get single product
-router.get('/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
+router.get('/', isModerator, [
+  query('search').optional().isString().isLength({ max: 100 }),
+  query('category').optional().isString().isLength({ max: 60 }),
+  query('status').optional().isIn(['', 'all', 'active', 'inactive', 'flagged', 'unscoped', 'sold', 'deleted']),
+  query('flatType').optional().isIn(['flat', 'room', 'pg']),
+  query('collegeId').optional().isUUID(),
+  query('cityId').optional().isUUID(),
+  query('visibility').optional().isIn(['college', 'city']),
+  query('sort').optional().isIn(['created_at', 'views', 'price']),
+  validate,
+], asyncHandler(async (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 25));
+  const offset = (page - 1) * limit;
+  const where = ['1=1'];
+  const params = [];
+  if (req.query.search) { where.push('(p.title LIKE ? OR p.description LIKE ? OR pr.full_name LIKE ?)'); params.push(`%${req.query.search}%`, `%${req.query.search}%`, `%${req.query.search}%`); }
+  if (req.query.category) { where.push('p.category = ?'); params.push(req.query.category); }
+  if (req.query.collegeId) { where.push('p.college_id = ?'); params.push(req.query.collegeId); }
+  if (req.query.cityId) { where.push('p.city_id = ?'); params.push(req.query.cityId); }
+  if (req.query.visibility) { where.push('p.visibility = ?'); params.push(req.query.visibility); }
+  if (req.query.flatType) { where.push('p.flat_type = ?'); params.push(req.query.flatType); }
+  const status = req.query.status;
+  if (status === 'deleted') where.push('p.deleted_at IS NOT NULL');
+  else if (status !== 'all') where.push('p.deleted_at IS NULL'); // deleted listings only under "Deleted" or "All"
+  if (status === 'active') where.push('p.is_active = 1 AND p.sold_at IS NULL');
+  else if (status === 'inactive') where.push('p.is_active = 0');
+  else if (status === 'flagged') where.push('p.is_flagged = 1');
+  else if (status === 'sold') where.push('p.sold_at IS NOT NULL');
+  else if (status === 'unscoped') where.push('p.college_id IS NULL AND p.city_id IS NULL'); // visible to the seller only
+  const order = { views: 'p.view_count', price: 'p.price' }[req.query.sort] || 'p.created_at';
+  const dir = req.query.order === 'asc' ? 'ASC' : 'DESC';
+  const [products] = await db.query(`SELECT ${SELECT} FROM products p ${JOINS} WHERE ${where.join(' AND ')} ORDER BY ${order} ${dir} LIMIT ? OFFSET ?`, [...params, limit, offset]);
+  const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total FROM products p ${JOINS} WHERE ${where.join(' AND ')}`, params);
+  res.json({ products: products.map(shape), pagination: { total: Number(total), page, limit, pages: Math.ceil(Number(total) / limit) } });
+}));
 
-    const [products] = await db.query(`
-      SELECT
-        p.*,
-        pr.full_name as seller_name,
-        pr.avatar_url as seller_avatar,
-        pr.college as seller_college,
-        pr.phone as seller_phone,
-        u.email as seller_email,
-        u.is_suspended as seller_suspended,
-        u.created_at as seller_joined
-      FROM products p
-      LEFT JOIN profiles pr ON p.user_id = pr.user_id
-      LEFT JOIN users u ON p.user_id = u.id
-      WHERE p.id = ?
-    `, [id]);
+router.get('/meta/categories', isModerator, asyncHandler(async (req, res) => {
+  const [categories] = await db.query(
+    `SELECT category, COUNT(*) AS count FROM products WHERE category IS NOT NULL AND category <> '' GROUP BY category ORDER BY count DESC`
+  );
+  res.json(categories);
+}));
 
-    if (products.length === 0) {
-      return res.status(404).json({ error: 'Product not found' });
-    }
+router.get('/:id', isModerator, [param('id').isUUID(), validate], asyncHandler(async (req, res) => {
+  const [[p]] = await db.query(`SELECT ${SELECT} FROM products p ${JOINS} WHERE p.id = ?`, [req.params.id]);
+  if (!p) throw notFound('Product not found');
+  const [[{ wishlist_count }]] = await db.query('SELECT COUNT(*) AS wishlist_count FROM wishlist WHERE product_id = ?', [p.id]);
+  res.json({ ...shape(p), wishlist_count: Number(wishlist_count) });
+}));
 
-    // Get wishlist count
-    const [[{ wishlist_count }]] = await db.query(
-      'SELECT COUNT(*) as wishlist_count FROM wishlist WHERE product_id = ?',
-      [id]
-    );
-
-    res.json({
-      ...products[0],
-      wishlist_count
-    });
-  } catch (error) {
-    console.error('Get product error:', error);
-    res.status(500).json({ error: 'Failed to fetch product' });
-  }
-});
-
-// Update product
-router.put('/:id', isAdmin, sanitizeBody, [
-  body('title').optional().trim().notEmpty(),
-  body('description').optional().trim(),
+router.put('/:id', isAdmin, [
+  param('id').isUUID(),
+  body('title').optional().isString().trim().isLength({ min: 1, max: 255 }),
+  body('description').optional().isString().isLength({ max: 5000 }),
   body('price').optional().isInt({ min: 0 }),
-  body('category').optional().trim(),
+  body('category').optional().isString().trim().isLength({ max: 60 }),
   body('condition').optional().isIn(['like-new', 'good', 'well-used']),
   body('negotiable').optional().isBoolean(),
-  body('is_active').optional().isBoolean()
-], async (req, res) => {
-  try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
-    }
-
-    const { id } = req.params;
-    const { title, description, price, category, condition, negotiable, is_active } = req.body;
-
-    // Check product exists
-    const [products] = await db.query('SELECT id FROM products WHERE id = ?', [id]);
-    if (products.length === 0) {
-      return res.status(404).json({ error: 'Product not found' });
-    }
-
-    const updates = [];
-    const params = [];
-
-    if (title !== undefined) { updates.push('title = ?'); params.push(title); }
-    if (description !== undefined) { updates.push('description = ?'); params.push(description); }
-    if (price !== undefined) { updates.push('price = ?'); params.push(price); }
-    if (category !== undefined) { updates.push('category = ?'); params.push(category); }
-    if (condition !== undefined) { updates.push('`condition` = ?'); params.push(condition); }
-    if (negotiable !== undefined) { updates.push('negotiable = ?'); params.push(negotiable); }
-    if (is_active !== undefined) { updates.push('is_active = ?'); params.push(is_active); }
-
-    if (updates.length > 0) {
-      updates.push('updated_at = NOW()');
-      params.push(id);
-
-      await db.query(
-        `UPDATE products SET ${updates.join(', ')} WHERE id = ?`,
-        params
-      );
-    }
-
-    const ip = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
-    await logActivity(req.admin.id, 'update_product', 'product', id, { updates: req.body }, ip);
-
-    res.json({ message: 'Product updated successfully' });
-  } catch (error) {
-    console.error('Update product error:', error);
-    res.status(500).json({ error: 'Failed to update product' });
+  body('is_active').optional().isBoolean(),
+  body('visibility').optional().isIn(['college', 'city']),
+  validate,
+], asyncHandler(async (req, res) => {
+  const map = { title: 'title', description: 'description', price: 'price', category: 'category', condition: '`condition`', negotiable: 'negotiable', is_active: 'is_active', visibility: 'visibility' };
+  const sets = [];
+  const params = [];
+  for (const [k, col] of Object.entries(map)) {
+    if (req.body[k] === undefined) continue;
+    sets.push(`${col} = ?`);
+    params.push(typeof req.body[k] === 'string' ? cleanText(req.body[k], 5000) : req.body[k]);
   }
-});
+  if (!sets.length) throw badRequest('Nothing to update');
+  const [r] = await db.query(`UPDATE products SET ${sets.join(', ')}, updated_at = NOW() WHERE id = ?`, [...params, req.params.id]);
+  if (!r.affectedRows) throw notFound('Product not found');
+  await log(req, 'update_product', req.params.id, { fields: Object.keys(req.body) });
+  res.json({ message: 'Product updated successfully' });
+}));
 
-// Toggle product active status
-router.patch('/:id/toggle', isModerator, async (req, res) => {
-  try {
-    const { id } = req.params;
+router.patch('/:id/toggle', isModerator, [param('id').isUUID(), validate], asyncHandler(async (req, res) => {
+  const [[p]] = await db.query('SELECT id, is_active, title FROM products WHERE id = ?', [req.params.id]);
+  if (!p) throw notFound('Product not found');
+  const next = !p.is_active;
+  await db.query('UPDATE products SET is_active = ?, updated_at = NOW() WHERE id = ?', [next, p.id]);
+  await log(req, next ? 'show_product' : 'hide_product', p.id, { title: p.title });
+  res.json({ message: `Product ${next ? 'shown' : 'hidden'} successfully`, is_active: next });
+}));
 
-    const [products] = await db.query('SELECT id, is_active, title FROM products WHERE id = ?', [id]);
-    if (products.length === 0) {
-      return res.status(404).json({ error: 'Product not found' });
-    }
+router.post('/:id/flag', isModerator, [param('id').isUUID(), body('reason').isString().trim().isLength({ min: 1, max: 255 }).withMessage('Flag reason is required'), validate], asyncHandler(async (req, res) => {
+  const reason = cleanText(req.body.reason, 255);
+  const [r] = await db.query('UPDATE products SET is_flagged = 1, flagged_at = NOW(), flag_reason = ? WHERE id = ?', [reason, req.params.id]);
+  if (!r.affectedRows) throw notFound('Product not found');
+  await log(req, 'flag_product', req.params.id, { reason });
+  res.json({ message: 'Product flagged successfully' });
+}));
 
-    const newStatus = !products[0].is_active;
+router.post('/:id/unflag', isModerator, [param('id').isUUID(), validate], asyncHandler(async (req, res) => {
+  const [r] = await db.query('UPDATE products SET is_flagged = 0, flagged_at = NULL, flag_reason = NULL WHERE id = ? AND is_flagged = 1', [req.params.id]);
+  if (!r.affectedRows) throw notFound('Flagged product not found');
+  await log(req, 'unflag_product', req.params.id);
+  res.json({ message: 'Product unflagged successfully' });
+}));
 
-    await db.query(
-      'UPDATE products SET is_active = ?, updated_at = NOW() WHERE id = ?',
-      [newStatus, id]
-    );
-
-    const ip = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
-    await logActivity(
-      req.admin.id,
-      newStatus ? 'show_product' : 'hide_product',
-      'product',
-      id,
-      { title: products[0].title },
-      ip
-    );
-
-    res.json({
-      message: `Product ${newStatus ? 'shown' : 'hidden'} successfully`,
-      is_active: newStatus
+// Remove a listing (round 3: soft delete — same transaction as an owner delete; admins and moderators). Idempotent.
+router.delete('/:id', isModerator, [param('id').isUUID(), body('reason').optional({ nullable: true }).isString().isLength({ max: 255 }), validate], asyncHandler(async (req, res) => {
+  const [[p]] = await db.query('SELECT id, title, user_id FROM products WHERE id = ?', [req.params.id]);
+  if (!p) throw notFound('Product not found');
+  const result = await require('../../modules/marketplace/listings').softDelete(p.id, 'admin');
+  if (result.deleted) {
+    const reason = cleanText(req.body && req.body.reason, 255) || null;
+    await log(req, 'delete_product', p.id, { title: p.title, reason });
+    await require('../../modules/moderation/log').logModeration({
+      actorAdminId: req.admin.id, action: 'remove_listing', targetType: 'listing', targetId: p.id, targetUserId: p.user_id, reason,
     });
-  } catch (error) {
-    console.error('Toggle product error:', error);
-    res.status(500).json({ error: 'Failed to toggle product' });
+    await require('../../modules/notifications/service').notify(p.user_id, {
+      type: 'moderation', entityType: 'listing_removed', entityId: p.id,
+      title: 'Your marketplace listing was removed', body: `"${p.title}"${reason ? ` — ${reason}` : ''}`.slice(0, 500), link: '/browse?mine=1',
+    }).catch(() => {});
   }
-});
+  res.json({ message: 'Product removed', alreadyDeleted: result.alreadyDeleted });
+}));
 
-// Flag product
-router.post('/:id/flag', isModerator, sanitizeBody, [
-  body('reason').trim().notEmpty().withMessage('Flag reason is required')
-], async (req, res) => {
-  try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
-    }
-
-    const { id } = req.params;
-    const { reason } = req.body;
-
-    const [products] = await db.query('SELECT id, is_flagged, title FROM products WHERE id = ?', [id]);
-    if (products.length === 0) {
-      return res.status(404).json({ error: 'Product not found' });
-    }
-
-    await db.query(
-      'UPDATE products SET is_flagged = TRUE, flagged_at = NOW(), flag_reason = ? WHERE id = ?',
-      [reason, id]
-    );
-
-    const ip = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
-    await logActivity(req.admin.id, 'flag_product', 'product', id, { reason, title: products[0].title }, ip);
-
-    res.json({ message: 'Product flagged successfully' });
-  } catch (error) {
-    console.error('Flag product error:', error);
-    res.status(500).json({ error: 'Failed to flag product' });
-  }
-});
-
-// Unflag product
-router.post('/:id/unflag', isModerator, async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    const [products] = await db.query('SELECT id, is_flagged, title FROM products WHERE id = ?', [id]);
-    if (products.length === 0) {
-      return res.status(404).json({ error: 'Product not found' });
-    }
-
-    if (!products[0].is_flagged) {
-      return res.status(400).json({ error: 'Product is not flagged' });
-    }
-
-    await db.query(
-      'UPDATE products SET is_flagged = FALSE, flagged_at = NULL, flag_reason = NULL WHERE id = ?',
-      [id]
-    );
-
-    const ip = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
-    await logActivity(req.admin.id, 'unflag_product', 'product', id, { title: products[0].title }, ip);
-
-    res.json({ message: 'Product unflagged successfully' });
-  } catch (error) {
-    console.error('Unflag product error:', error);
-    res.status(500).json({ error: 'Failed to unflag product' });
-  }
-});
-
-// Delete product
-router.delete('/:id', isAdmin, async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    const [products] = await db.query('SELECT id, title, user_id FROM products WHERE id = ?', [id]);
-    if (products.length === 0) {
-      return res.status(404).json({ error: 'Product not found' });
-    }
-
-    // Delete wishlist entries first
-    await db.query('DELETE FROM wishlist WHERE product_id = ?', [id]);
-    // Delete product
-    await db.query('DELETE FROM products WHERE id = ?', [id]);
-
-    const ip = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
-    await logActivity(req.admin.id, 'delete_product', 'product', id, {
-      title: products[0].title,
-      user_id: products[0].user_id
-    }, ip);
-
-    res.json({ message: 'Product deleted successfully' });
-  } catch (error) {
-    console.error('Delete product error:', error);
-    res.status(500).json({ error: 'Failed to delete product' });
-  }
-});
-
-// Get categories list (for filters)
-router.get('/meta/categories', async (req, res) => {
-  try {
-    const [categories] = await db.query(`
-      SELECT DISTINCT category, COUNT(*) as count
-      FROM products
-      WHERE category IS NOT NULL AND category != ''
-      GROUP BY category
-      ORDER BY count DESC
-    `);
-
-    res.json(categories);
-  } catch (error) {
-    console.error('Get categories error:', error);
-    res.status(500).json({ error: 'Failed to fetch categories' });
-  }
-});
+router.use(errorHandler);
 
 module.exports = router;

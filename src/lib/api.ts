@@ -56,8 +56,12 @@ export const authApi = {
     email: string;
     password: string;
     fullName: string;
-    college: string;
-    phone?: string;
+    phone: string;
+    collegeId: string;
+    collegeOtherName?: string;
+    cityId?: string;
+    cityOtherName?: string;
+    consent: 'true';
   }) {
     const response = await apiFetch('/auth/signup', {
       method: 'POST',
@@ -72,6 +76,7 @@ export const authApi = {
 
     setToken(result.accessToken);
     setStoredUser(result.user);
+    window.dispatchEvent(new CustomEvent('auth:login'));
 
     return result;
   },
@@ -90,7 +95,39 @@ export const authApi = {
 
     setToken(result.accessToken);
     setStoredUser(result.user);
+    window.dispatchEvent(new CustomEvent('auth:login'));
 
+    return result;
+  },
+
+  async googleSignIn(credential: string) {
+    const response = await apiFetch('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ credential }),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      const err = new Error(result.error || 'Google sign-in failed') as Error & { code?: string };
+      err.code = result.code;
+      throw err;
+    }
+    setToken(result.accessToken);
+    setStoredUser(result.user);
+    window.dispatchEvent(new CustomEvent('auth:login'));
+    return result as { isNew: boolean; needsOnboarding: boolean };
+  },
+
+  /**
+   * Name + mobile number + college + consent for accounts that are not onboarded yet (new Google sign-ins) or that
+   * miss something (existing users without a phone: phone only; their college is kept when collegeId is omitted).
+   */
+  async completeOnboarding(data: { fullName: string; phone?: string; collegeId?: string; collegeOtherName?: string; cityId?: string; cityOtherName?: string; consent: 'true' }) {
+    const response = await apiFetch('/auth/onboarding', { method: 'POST', body: JSON.stringify(data) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not save your college');
+    if (result.user) setStoredUser(result.user);
+    else await authApi.getUser();
+    window.dispatchEvent(new CustomEvent('auth:login'));
     return result;
   },
 
@@ -99,6 +136,7 @@ export const authApi = {
       await apiFetch('/auth/logout', { method: 'POST' });
     } finally {
       removeToken();
+      window.dispatchEvent(new CustomEvent('auth:logout'));
     }
   },
 
@@ -128,6 +166,10 @@ export const authApi = {
 
   isAuthenticated() {
     return !!getToken();
+  },
+
+  getStoredUser() {
+    return getStoredUser();
   }
 };
 
@@ -135,12 +177,15 @@ export const authApi = {
 export const productsApi = {
   async getAll(params?: {
     category?: string;
-    college?: string;
     search?: string;
     sort?: string;
     limit?: number;
     offset?: number;
-    userId?: string;
+    mine?: 1;
+    scope?: 'college' | 'city';
+    minPrice?: number;
+    maxPrice?: number;
+    condition?: string;
   }) {
     const searchParams = new URLSearchParams();
     if (params) {
@@ -180,7 +225,7 @@ export const productsApi = {
     condition: string;
     negotiable?: boolean;
     images?: string[];
-    college?: string;
+    visibility?: 'college' | 'city';
   }) {
     const response = await apiFetch('/products', {
       method: 'POST',
@@ -204,7 +249,7 @@ export const productsApi = {
     condition: string;
     negotiable: boolean;
     images: string[];
-    college: string;
+    visibility: 'college' | 'city';
     is_active: boolean;
   }>) {
     const response = await apiFetch(`/products/${id}`, {

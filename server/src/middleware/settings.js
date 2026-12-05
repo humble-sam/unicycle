@@ -58,7 +58,7 @@ const clearCache = () => {
 const checkMaintenanceMode = async (req, res, next) => {
   try {
     // Allow admin routes to bypass maintenance mode
-    if (req.path.startsWith('/api/admin')) {
+    if (req.originalUrl.startsWith('/api/admin')) {
       return next();
     }
     
@@ -84,7 +84,7 @@ const checkMaintenanceMode = async (req, res, next) => {
 const checkAPIEnabled = async (req, res, next) => {
   try {
     // Allow admin routes to bypass API check
-    if (req.path.startsWith('/api/admin')) {
+    if (req.originalUrl.startsWith('/api/admin')) {
       return next();
     }
     

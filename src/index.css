@@ -1,142 +1,159 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
+/* Self-hosted fonts: DM Sans (body) + Instrument Serif (display). No third-party font requests. */
+@import "@fontsource/dm-sans/400.css";
+@import "@fontsource/dm-sans/500.css";
+@import "@fontsource/dm-sans/600.css";
+@import "@fontsource/dm-sans/700.css";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Custom Scrollbar Styling */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: hsl(var(--muted) / 0.3);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted-foreground) / 0.3);
-  border-radius: 4px;
-  transition: background 0.2s ease;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.5);
-}
-
-/* Firefox scrollbar */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: hsl(var(--muted-foreground) / 0.3) hsl(var(--muted) / 0.3);
-}
-
+/*
+ * Unicycle design tokens ("campus in motion").
+ * Light: airy sky/cloud canvas, ink pills, sky accent. Dark: the same system at night.
+ * Legacy token names (navy, mint, cream) are kept and remapped so existing marketplace pages inherit the look.
+ * All foreground/background pairs below meet WCAG AA (≥ 4.5:1 for body text).
+ */
 @layer base {
   :root {
-    /* UniCycle Design System - Deep Navy & Mint Green */
-    --background: 0 0% 100%;
-    --foreground: 215 50% 23%;
-
+    --background: 210 45% 98%;
+    --foreground: 222 40% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 215 50% 23%;
-
+    --card-foreground: 222 40% 12%;
     --popover: 0 0% 100%;
-    --popover-foreground: 215 50% 23%;
+    --popover-foreground: 222 40% 12%;
 
-    /* Deep Navy Primary */
-    --primary: 215 50% 23%;
-    --primary-foreground: 0 0% 100%;
-
-    /* Mint Green Secondary */
-    --secondary: 160 84% 39%;
+    --primary: 222 40% 12%;            /* ink pill */
+    --primary-foreground: 210 40% 98%;
+    --secondary: 204 88% 40%;          /* sky, AA on white */
     --secondary-foreground: 0 0% 100%;
-
-    /* Soft gray for muted elements */
-    --muted: 210 20% 96%;
-    --muted-foreground: 215 20% 45%;
-
-    /* Mint accent */
-    --accent: 160 84% 39%;
+    --muted: 210 35% 94%;
+    --muted-foreground: 218 16% 38%;
+    --accent: 204 88% 40%;
     --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 46%;
     --destructive-foreground: 0 0% 100%;
+    --success: 152 62% 30%;
+    --warning: 32 92% 36%;
 
-    --border: 214 20% 90%;
-    --input: 214 20% 90%;
-    --ring: 160 84% 39%;
+    --border: 214 30% 88%;
+    --input: 214 30% 86%;
+    --ring: 204 88% 45%;
+    --radius: 1rem;
 
-    --radius: 0.75rem;
+    /* Legacy aliases */
+    --navy: 222 40% 12%;
+    --navy-light: 222 25% 30%;
+    --mint: 204 88% 40%;
+    --mint-light: 204 90% 92%;
+    --mint-dark: 204 90% 30%;
+    --cream: 210 50% 97%;
+    --soft-gray: 210 35% 94%;
 
-    /* Custom UniCycle tokens */
-    --navy: 215 50% 23%;
-    --navy-light: 215 40% 35%;
-    --mint: 160 84% 39%;
-    --mint-light: 160 60% 85%;
-    --mint-dark: 160 84% 30%;
-    --cream: 40 40% 97%;
-    --soft-gray: 210 20% 96%;
+    /* Sky + cloud surfaces */
+    --sky-top: 205 90% 84%;
+    --sky-mid: 205 85% 92%;
+    --sky-bottom: 210 45% 98%;
+    --cloud: 0 0% 100%;
+    --surface-glass: 0 0% 100% / 0.72;
 
-    /* Gradients */
-    --gradient-hero: linear-gradient(135deg, hsl(215 50% 23%) 0%, hsl(215 40% 35%) 100%);
-    --gradient-mint: linear-gradient(135deg, hsl(160 84% 39%) 0%, hsl(160 84% 30%) 100%);
-    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(210 20% 98%) 100%);
+    /* Community accents */
+    --accent-sky: 204 88% 40%;
+    --accent-emerald: 156 70% 28%;
+    --accent-violet: 262 55% 48%;
+    --accent-amber: 30 92% 34%;
+    --accent-rose: 346 70% 44%;
+    --accent-slate: 218 20% 36%;
 
-    /* Shadows */
-    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.05);
-    --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.08), 0 8px 10px -6px rgb(0 0 0 / 0.05);
-    --shadow-glow: 0 0 40px hsl(160 84% 39% / 0.15);
+    --gradient-hero: linear-gradient(180deg, hsl(var(--sky-top)) 0%, hsl(var(--sky-mid)) 45%, hsl(var(--sky-bottom)) 100%);
+    --gradient-mint: linear-gradient(135deg, hsl(204 88% 45%) 0%, hsl(214 80% 38%) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(210 45% 98%) 100%);
 
-    /* Sidebar */
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 215 50% 23%;
-    --sidebar-primary: 215 50% 23%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 160 84% 39%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 214 20% 90%;
-    --sidebar-ring: 160 84% 39%;
+    --shadow-sm: 0 1px 2px 0 hsl(222 40% 12% / 0.05);
+    --shadow-md: 0 6px 16px -6px hsl(222 40% 12% / 0.10), 0 2px 4px -2px hsl(222 40% 12% / 0.05);
+    --shadow-lg: 0 18px 40px -16px hsl(214 60% 30% / 0.18), 0 4px 10px -4px hsl(222 40% 12% / 0.06);
+    --shadow-xl: 0 30px 60px -24px hsl(214 60% 30% / 0.24);
+    --shadow-glow: 0 0 60px hsl(204 88% 60% / 0.25);
+
+    --motion-fast: 150ms;
+    --motion-base: 300ms;
+    --motion-slow: 700ms;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 222 40% 12%;
+    --sidebar-primary: 222 40% 12%;
+    --sidebar-primary-foreground: 210 40% 98%;
+    --sidebar-accent: 210 35% 94%;
+    --sidebar-accent-foreground: 222 40% 12%;
+    --sidebar-border: 214 30% 88%;
+    --sidebar-ring: 204 88% 45%;
   }
 
   .dark {
-    --background: 215 50% 10%;
-    --foreground: 210 20% 96%;
+    --background: 226 42% 7%;
+    --foreground: 210 30% 95%;
+    --card: 226 34% 11%;
+    --card-foreground: 210 30% 95%;
+    --popover: 226 34% 11%;
+    --popover-foreground: 210 30% 95%;
 
-    --card: 215 45% 15%;
-    --card-foreground: 210 20% 96%;
+    --primary: 210 30% 95%;
+    --primary-foreground: 226 42% 9%;
+    --secondary: 199 90% 64%;
+    --secondary-foreground: 226 42% 9%;
+    --muted: 226 26% 15%;
+    --muted-foreground: 216 18% 70%;
+    --accent: 199 90% 64%;
+    --accent-foreground: 226 42% 9%;
+    --destructive: 0 70% 60%;
+    --destructive-foreground: 226 42% 9%;
+    --success: 152 55% 55%;
+    --warning: 38 92% 62%;
 
-    --popover: 215 45% 15%;
-    --popover-foreground: 210 20% 96%;
+    --border: 226 22% 20%;
+    --input: 226 22% 22%;
+    --ring: 199 90% 64%;
 
-    --primary: 160 84% 45%;
-    --primary-foreground: 215 50% 10%;
+    --navy: 210 30% 95%;
+    --navy-light: 216 18% 70%;
+    --mint: 199 90% 64%;
+    --mint-light: 205 50% 18%;
+    --mint-dark: 199 90% 72%;
+    --cream: 226 34% 10%;
+    --soft-gray: 226 26% 15%;
 
-    --secondary: 215 40% 25%;
-    --secondary-foreground: 210 20% 96%;
+    --sky-top: 232 48% 16%;
+    --sky-mid: 228 44% 10%;
+    --sky-bottom: 226 42% 7%;
+    --cloud: 224 30% 22%;
+    --surface-glass: 226 34% 11% / 0.72;
 
-    --muted: 215 40% 20%;
-    --muted-foreground: 210 15% 60%;
+    --accent-sky: 199 90% 64%;
+    --accent-emerald: 156 55% 55%;
+    --accent-violet: 262 80% 74%;
+    --accent-amber: 38 92% 62%;
+    --accent-rose: 346 80% 70%;
+    --accent-slate: 216 18% 70%;
 
-    --accent: 160 84% 45%;
-    --accent-foreground: 215 50% 10%;
+    --gradient-card: linear-gradient(180deg, hsl(226 34% 12%) 0%, hsl(226 34% 10%) 100%);
 
-    --destructive: 0 62% 50%;
-    --destructive-foreground: 0 0% 100%;
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+    --shadow-md: 0 6px 16px -6px rgb(0 0 0 / 0.5);
+    --shadow-lg: 0 18px 40px -16px rgb(0 0 0 / 0.6);
+    --shadow-xl: 0 30px 60px -24px rgb(0 0 0 / 0.7);
+    --shadow-glow: 0 0 60px hsl(199 90% 64% / 0.18);
 
-    --border: 215 40% 25%;
-    --input: 215 40% 25%;
-    --ring: 160 84% 45%;
-
-    --sidebar-background: 215 50% 12%;
-    --sidebar-foreground: 210 20% 96%;
-    --sidebar-primary: 160 84% 45%;
-    --sidebar-primary-foreground: 215 50% 10%;
-    --sidebar-accent: 215 40% 20%;
-    --sidebar-accent-foreground: 210 20% 96%;
-    --sidebar-border: 215 40% 25%;
-    --sidebar-ring: 160 84% 45%;
+    --sidebar-background: 226 38% 9%;
+    --sidebar-foreground: 210 30% 95%;
+    --sidebar-primary: 210 30% 95%;
+    --sidebar-primary-foreground: 226 42% 9%;
+    --sidebar-accent: 226 26% 15%;
+    --sidebar-accent-foreground: 210 30% 95%;
+    --sidebar-border: 226 22% 20%;
+    --sidebar-ring: 199 90% 64%;
   }
 }
 
@@ -144,96 +161,117 @@
   * {
     @apply border-border;
   }
-
+  /*
+   * Round 3 (mobile glitches #1 + #2). Root cause: user content with long unbroken words or URLs (posts, comments,
+   * chat) was wider than the screen. Mobile Chrome then widens the *layout* viewport to fit it — the page renders
+   * zoomed-out / narrower than the screen (dark strip on the right) and the fixed bottom nav sits at the bottom of that
+   * oversized canvas, i.e. off-screen. Fix: (a) text may break anywhere when it would not fit (`anywhere` also lowers
+   * the min-content width, so flex/grid children can shrink), (b) horizontal overflow is clipped at the root (html as
+   * well as body — body alone does not stop the viewport from growing). Reproduced and verified with
+   * e2e/overflow-probe.mjs (docs/ui-qa/CHANGES.md).
+   */
   html {
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-x: clip;
   }
-
   body {
     @apply bg-background text-foreground font-sans antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-x: clip;
+    overflow-wrap: anywhere;
+  }
+  #root { width: 100%; max-width: 100%; }
+  @media (max-width: 1023px) {
+    body.has-tabbar { padding-bottom: calc(4rem + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); }
+  }
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: hsl(var(--secondary) / 0.25);
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: hsl(var(--muted-foreground) / 0.25); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.45); }
+  * { scrollbar-width: thin; scrollbar-color: hsl(var(--muted-foreground) / 0.25) transparent; }
+}
+
+@layer components {
+  .display {
+    font-family: "Instrument Serif", ui-serif, Georgia, serif;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 0.98;
+  }
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground;
+  }
+  .surface {
+    @apply rounded-3xl border bg-card shadow-sm;
+  }
+  .surface-glass {
+    background: hsl(var(--surface-glass));
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+  }
+  .sky-backdrop {
+    background: var(--gradient-hero);
+  }
+  .textured {
+    background-image:
+      radial-gradient(hsl(var(--foreground) / 0.035) 1px, transparent 1px),
+      var(--gradient-card);
+    background-size: 18px 18px, 100% 100%;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium;
   }
 }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-
-  .animate-fade-in {
-    animation: fadeIn 0.5s ease-out forwards;
-  }
-
-  .animate-slide-up {
-    animation: slideUp 0.5s ease-out forwards;
-  }
-
-  .animate-slide-in-right {
-    animation: slideInRight 0.4s ease-out forwards;
-  }
-
-  .animate-scale-in {
-    animation: scaleIn 0.3s ease-out forwards;
-  }
-
-  .animate-float {
-    animation: float 3s ease-in-out infinite;
-  }
-
+  .text-balance { text-wrap: balance; }
+  .text-pretty { text-wrap: pretty; }
   .glass {
-    background: rgba(255, 255, 255, 0.85);
+    background: hsl(var(--surface-glass));
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
   }
+  .animate-fade-in { animation: fadeIn var(--motion-slow) var(--ease-out) both; }
+  .animate-slide-up { animation: slideUp var(--motion-slow) var(--ease-out) both; }
+  .animate-slide-in-right { animation: slideInRight 0.4s var(--ease-out) both; }
+  .animate-scale-in { animation: scaleIn var(--motion-base) var(--ease-out) both; }
+  .animate-float { animation: float 6s ease-in-out infinite; }
+  .animate-drift { animation: drift 60s linear infinite; }
+  .animate-drift-slow { animation: drift 110s linear infinite; }
+  .animate-marquee { animation: marquee 40s linear infinite; }
+
+  /* Scroll reveal: elements start hidden and animate in when [data-revealed] is set by useReveal(). */
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity var(--motion-slow) var(--ease-out), transform var(--motion-slow) var(--ease-out); }
+  .reveal[data-revealed="true"] { opacity: 1; transform: none; }
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slideInRight { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
+  .reveal { opacity: 1; transform: none; }
 }

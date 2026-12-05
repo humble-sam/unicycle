@@ -17,8 +17,15 @@ const ALLOWED_TABLES = [
   'analytics_events',
   'analytics_daily',
   'admins',
-  'admin_activity_logs'
+  'admin_activity_logs',
+  'cities',
+  'colleges',
+  'task_categories',
+  'task_rules'
 ];
+
+// Never shown in the viewer: phone/city text are no longer collected (round 2); secrets are masked.
+const MASKED_COLUMNS = ['password_hash', 'token_hash', 'phone', 'google_sub'];
 
 // Get list of tables
 router.get('/tables', async (req, res) => {
@@ -153,8 +160,7 @@ router.get('/tables/:name', async (req, res) => {
     // Mask sensitive data
     rows = rows.map(row => {
       const maskedRow = { ...row };
-      if (maskedRow.password_hash) maskedRow.password_hash = '********';
-      if (maskedRow.token_hash) maskedRow.token_hash = '********';
+      for (const col of MASKED_COLUMNS) if (maskedRow[col]) maskedRow[col] = '********';
       return maskedRow;
     });
 
@@ -226,7 +232,7 @@ router.get('/stats', async (req, res) => {
     const [tableStats] = await db.query(`
       SELECT
         TABLE_NAME as name,
-        TABLE_ROWS as rows,
+        TABLE_ROWS as \`rows\`,
         DATA_LENGTH as data_size,
         INDEX_LENGTH as index_size
       FROM information_schema.TABLES

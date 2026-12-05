@@ -2,19 +2,23 @@ import type { Config } from "tailwindcss";
 
 export default {
   darkMode: ["class"],
-  content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
+  content: ["./index.html", "./src/**/*.{ts,tsx}"],
   prefix: "",
   theme: {
     container: {
       center: true,
       padding: "1.5rem",
       screens: {
-        "2xl": "1280px",
+        "2xl": "1320px",
       },
     },
     extend: {
       fontFamily: {
         sans: ["DM Sans", "system-ui", "sans-serif"],
+        display: ["Instrument Serif", "ui-serif", "Georgia", "serif"],
+      },
+      screens: {
+        "3xl": "1920px",
       },
       colors: {
         border: "hsl(var(--border))",
@@ -60,6 +64,16 @@ export default {
           dark: "hsl(var(--mint-dark))",
         },
         cream: "hsl(var(--cream))",
+        success: "hsl(var(--success))",
+        warning: "hsl(var(--warning))",
+        community: {
+          sky: "hsl(var(--accent-sky))",
+          emerald: "hsl(var(--accent-emerald))",
+          violet: "hsl(var(--accent-violet))",
+          amber: "hsl(var(--accent-amber))",
+          rose: "hsl(var(--accent-rose))",
+          slate: "hsl(var(--accent-slate))",
+        },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
@@ -77,6 +91,7 @@ export default {
         sm: "calc(var(--radius) - 4px)",
         xl: "calc(var(--radius) + 4px)",
         "2xl": "calc(var(--radius) + 8px)",
+        "3xl": "calc(var(--radius) + 16px)",
       },
       boxShadow: {
         sm: "var(--shadow-sm)",
@@ -98,6 +113,9 @@ export default {
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+      },
+      transitionTimingFunction: {
+        "out-soft": "cubic-bezier(0.22, 1, 0.36, 1)",
       },
     },
   },

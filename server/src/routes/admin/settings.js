@@ -2,7 +2,12 @@ const express = require('express');
 const router = express.Router();
 const { v4: uuidv4 } = require('uuid');
 const db = require('../../config/database');
-const { authenticateAdmin, logActivity } = require('../../middleware/adminAuth');
+const { authenticateAdmin, isAdmin, isSuperAdmin, logActivity } = require('../../middleware/adminAuth');
+
+// System and security settings (maintenance, API kill switch, email verification) are super-admin only;
+// admins may edit features, limits and general settings. Moderators have no access to settings.
+const PROTECTED_CATEGORIES = ['system', 'security'];
+const canEdit = (admin, setting) => admin.role === 'super_admin' || !PROTECTED_CATEGORIES.includes(setting.category);
 const { getSettingValue, clearCache } = require('../../middleware/settings');
 
 // Public endpoint to check maintenance mode and feature flags (for frontend)
@@ -45,6 +50,7 @@ router.get('/public/status', async (req, res) => {
 
 // Apply auth to all other routes
 router.use(authenticateAdmin);
+router.use(isAdmin);
 
 // GET /api/admin/settings - Get all settings
 router.get('/', async (req, res) => {
@@ -139,71 +145,6 @@ router.get('/:key', async (req, res) => {
   }
 });
 
-// PUT /api/admin/settings/:key - Update setting
-router.put('/:key', async (req, res) => {
-  try {
-    const { key } = req.params;
-    const { value } = req.body;
-    
-    // Get existing setting to check type
-    const [existing] = await db.query(
-      'SELECT * FROM system_settings WHERE setting_key = ?',
-      [key]
-    );
-    
-    if (existing.length === 0) {
-      return res.status(404).json({ error: 'Setting not found' });
-    }
-    
-    const setting = existing[0];
-    let stringValue = String(value);
-    
-    // Validate and convert based on type
-    if (setting.setting_type === 'boolean') {
-      stringValue = (value === true || value === 'true' || value === '1' || value === 1) ? 'true' : 'false';
-    } else if (setting.setting_type === 'number') {
-      const num = parseFloat(value) || parseInt(value);
-      if (isNaN(num)) {
-        return res.status(400).json({ error: 'Invalid number value' });
-      }
-      stringValue = String(num);
-    } else if (setting.setting_type === 'json') {
-      stringValue = typeof value === 'string' ? value : JSON.stringify(value);
-    }
-    
-    // Update setting
-    await db.query(
-      'UPDATE system_settings SET setting_value = ?, updated_by = ?, updated_at = NOW() WHERE setting_key = ?',
-      [stringValue, req.admin.id, key]
-    );
-    
-    // Clear cache to ensure changes take effect immediately
-    clearCache();
-    
-    // Log activity
-    const ip = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
-    await logActivity(
-      req.admin.id,
-      'setting_update',
-      'system_setting',
-      setting.id,
-      { key, oldValue: setting.setting_value, newValue: stringValue },
-      ip
-    );
-    
-    res.json({
-      key,
-      value: setting.setting_type === 'boolean' ? (stringValue === 'true') :
-             setting.setting_type === 'number' ? parseFloat(stringValue) :
-             setting.setting_type === 'json' ? JSON.parse(stringValue) : stringValue,
-      message: 'Setting updated successfully'
-    });
-  } catch (error) {
-    console.error('Update setting error:', error);
-    res.status(500).json({ error: 'Failed to update setting' });
-  }
-});
-
 // PUT /api/admin/settings/bulk - Update multiple settings
 router.put('/bulk', async (req, res) => {
   try {
@@ -228,6 +169,9 @@ router.put('/bulk', async (req, res) => {
       }
       
       const setting = existing[0];
+      if (!canEdit(req.admin, setting)) {
+        continue; // Skip settings this admin may not change
+      }
       let stringValue = String(value);
       
       // Convert based on type
@@ -275,8 +219,76 @@ router.put('/bulk', async (req, res) => {
   }
 });
 
+// PUT /api/admin/settings/:key - Update setting
+router.put('/:key', async (req, res) => {
+  try {
+    const { key } = req.params;
+    const { value } = req.body;
+    
+    // Get existing setting to check type
+    const [existing] = await db.query(
+      'SELECT * FROM system_settings WHERE setting_key = ?',
+      [key]
+    );
+    
+    if (existing.length === 0) {
+      return res.status(404).json({ error: 'Setting not found' });
+    }
+    
+    const setting = existing[0];
+    if (!canEdit(req.admin, setting)) {
+      return res.status(403).json({ error: 'Only super admins can change system and security settings' });
+    }
+    let stringValue = String(value);
+    
+    // Validate and convert based on type
+    if (setting.setting_type === 'boolean') {
+      stringValue = (value === true || value === 'true' || value === '1' || value === 1) ? 'true' : 'false';
+    } else if (setting.setting_type === 'number') {
+      const num = parseFloat(value) || parseInt(value);
+      if (isNaN(num) || num < 0) {
+        return res.status(400).json({ error: 'Invalid number value' });
+      }
+      stringValue = String(num);
+    } else if (setting.setting_type === 'json') {
+      stringValue = typeof value === 'string' ? value : JSON.stringify(value);
+    }
+    
+    // Update setting
+    await db.query(
+      'UPDATE system_settings SET setting_value = ?, updated_by = ?, updated_at = NOW() WHERE setting_key = ?',
+      [stringValue, req.admin.id, key]
+    );
+    
+    // Clear cache to ensure changes take effect immediately
+    clearCache();
+    
+    // Log activity
+    const ip = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+    await logActivity(
+      req.admin.id,
+      'setting_update',
+      'system_setting',
+      setting.id,
+      { key, oldValue: setting.setting_value, newValue: stringValue },
+      ip
+    );
+    
+    res.json({
+      key,
+      value: setting.setting_type === 'boolean' ? (stringValue === 'true') :
+             setting.setting_type === 'number' ? parseFloat(stringValue) :
+             setting.setting_type === 'json' ? JSON.parse(stringValue) : stringValue,
+      message: 'Setting updated successfully'
+    });
+  } catch (error) {
+    console.error('Update setting error:', error);
+    res.status(500).json({ error: 'Failed to update setting' });
+  }
+});
+
 // POST /api/admin/settings/maintenance/toggle - Quick toggle maintenance mode
-router.post('/maintenance/toggle', async (req, res) => {
+router.post('/maintenance/toggle', isSuperAdmin, async (req, res) => {
   try {
     const currentValue = await getSettingValue('maintenance_mode', false);
     const newValue = !currentValue;
@@ -311,7 +323,7 @@ router.post('/maintenance/toggle', async (req, res) => {
 });
 
 // POST /api/admin/settings/emergency/shutdown - Emergency shutdown (disable all APIs)
-router.post('/emergency/shutdown', async (req, res) => {
+router.post('/emergency/shutdown', isSuperAdmin, async (req, res) => {
   try {
     await db.query(
       'UPDATE system_settings SET setting_value = ?, updated_by = ?, updated_at = NOW() WHERE setting_key = ?',

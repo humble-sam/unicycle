@@ -10,27 +10,21 @@ const path = require('path');
 
 // Validation rules
 const profileValidation = [
-  body('full_name').optional().trim().isLength({ max: 255 }),
-  body('college').optional().trim().isLength({ max: 255 }),
-  body('phone').optional().trim().isLength({ max: 20 })
+  body('full_name').optional().trim().isLength({ min: 2, max: 60 }),
 ];
 
-// GET /api/profiles/:userId - Get profile by user ID
-router.get('/:userId', async (req, res) => {
+// GET /api/profiles/:userId - Round 2: public profiles are removed. Only the signed-in user can read their own.
+router.get('/:userId', authenticateToken, async (req, res) => {
   try {
-    const { userId } = req.params;
-
-    const [profiles] = await db.query(`
-      SELECT p.*, u.email, u.created_at as user_created_at
-      FROM profiles p
-      JOIN users u ON p.user_id = u.id
-      WHERE p.user_id = ?
-    `, [userId]);
-
-    if (profiles.length === 0) {
+    if (req.params.userId !== req.user.id && req.params.userId !== 'me') {
       return res.status(404).json({ error: 'Profile not found' });
     }
-
+    const [profiles] = await db.query(`
+      SELECT p.user_id, p.full_name, p.avatar_url, p.default_identity_mode, co.name AS college, u.created_at AS user_created_at
+      FROM profiles p JOIN users u ON p.user_id = u.id LEFT JOIN colleges co ON co.id = u.college_id
+      WHERE p.user_id = ?
+    `, [req.user.id]);
+    if (profiles.length === 0) return res.status(404).json({ error: 'Profile not found' });
     res.json(profiles[0]);
   } catch (err) {
     console.error('Get profile error:', err);
@@ -46,15 +40,10 @@ router.put('/', authenticateToken, sanitizeBody, profileValidation, async (req, 
       return res.status(400).json({ error: errors.array()[0].msg });
     }
 
-    const { full_name, college, phone } = req.body;
+    // College changes go through PUT /api/account/college (cooldown + re-scoping); phone numbers are no longer collected.
+    const { full_name } = req.body;
 
-    await db.query(`
-      UPDATE profiles SET
-        full_name = COALESCE(?, full_name),
-        college = COALESCE(?, college),
-        phone = COALESCE(?, phone)
-      WHERE user_id = ?
-    `, [full_name, college, phone, req.user.id]);
+    await db.query('UPDATE profiles SET full_name = COALESCE(?, full_name) WHERE user_id = ?', [full_name || null, req.user.id]);
 
     const [profiles] = await db.query('SELECT * FROM profiles WHERE user_id = ?', [req.user.id]);
 

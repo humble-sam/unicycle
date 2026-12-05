@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ImageUpload from "@/components/ImageUpload";
@@ -20,8 +20,7 @@ import {
   IndianRupee,
   MapPin,
   Sparkles,
-  Loader2,
-} from "lucide-react";
+  Loader2, Building2 } from "lucide-react";
 import { toast } from "sonner";
 import { authApi, productsApi } from "@/lib/api";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -70,6 +69,7 @@ const SellPage = () => {
     price: "",
     negotiable: true,
     images: [] as string[],
+    visibility: "college" as "college" | "city",
   });
   const [productCreationEnabled, setProductCreationEnabled] = useState(true);
   const navigate = useNavigate();
@@ -138,13 +138,13 @@ const SellPage = () => {
         condition: formData.condition,
         negotiable: formData.negotiable,
         images: formData.images,
-        college: userProfile?.college || undefined,
+        visibility: formData.visibility,
       });
 
       toast.success("Your item has been listed successfully!", {
         description: "You'll be notified when someone is interested.",
       });
-      navigate("/browse");
+      navigate("/browse?mine=1");
     } catch (error: any) {
       toast.error(error.message || "Failed to create listing");
     } finally {
@@ -291,6 +291,16 @@ const SellPage = () => {
                     </div>
                   </button>
                 ))}
+                {/* Round 3: flats / rooms / PG have their own form (rent, furnishing, locality, …). */}
+                <Link to="/sell/flat" className="group flex items-start gap-4 rounded-2xl border-2 border-dashed border-border p-6 text-left transition-all hover:border-secondary/50 hover:shadow-sm">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground group-hover:bg-secondary/10 group-hover:text-secondary">
+                    <Building2 className="h-6 w-6" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="mb-1 font-semibold text-foreground">Flat / room / PG</h3>
+                    <p className="text-sm text-muted-foreground">Rent out a flat, a room or a PG bed</p>
+                  </div>
+                </Link>
               </div>
             </div>
           )}
@@ -415,6 +425,8 @@ const SellPage = () => {
                   </div>
                 )}
 
+                <VisibilityChoice value={formData.visibility} onChange={(visibility) => setFormData({ ...formData, visibility })} />
+
                 {/* Negotiable Toggle - Hide for giveaways */}
                 {formData.category !== "giveaways" && (
                   <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50 border border-border">
@@ -508,10 +520,7 @@ const SellPage = () => {
                   <div className="flex items-center gap-2 text-sm text-muted-foreground pt-4 border-t border-border">
                     <MapPin className="w-4 h-4" />
                     <span>
-                      {userProfile?.college
-                        ? `Listed at ${userProfile.college}`
-                        : "Will be listed at your registered college"
-                      }
+                      {formData.visibility === "city" ? "Visible to students across your city" : `Visible to students at ${userProfile?.college || "your college"}`}
                     </span>
                   </div>
                 </div>
@@ -589,3 +598,21 @@ const SellPage = () => {
 };
 
 export default SellPage;
+
+/** "My college only" (default) or "My city (all colleges)" — who can see the listing. */
+export function VisibilityChoice({ value, onChange }: { value: "college" | "city"; onChange: (v: "college" | "city") => void }) {
+  return (
+    <div className="space-y-2">
+      <div className="text-sm font-medium">Who can see this listing?</div>
+      <div role="radiogroup" className="grid gap-2 sm:grid-cols-2">
+        {([["college", "My college only", "Only students from your college."], ["city", "My city (all colleges)", "Students from every college in your city."]] as const).map(([v, label, help]) => (
+          <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
+            className={`min-h-12 rounded-xl border-2 p-3 text-left ${value === v ? "border-primary bg-primary/5" : "border-border"}`}>
+            <span className="block text-sm font-semibold">{label}</span>
+            <span className="block text-xs text-muted-foreground">{help}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

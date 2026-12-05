@@ -23,7 +23,9 @@ dist-ssr
 .env.local
 .env.*.local
 server/.env
-!server/.env.production
+server/.env.production
+.env.production
+!.env.example
 
 # Uploads (user uploaded files - never touch these)
 server/uploads/
@@ -42,3 +44,15 @@ server/uploads/
 
 # OS files
 Thumbs.db
+
+# Local-only artefacts
+*.zip
+*.sql.gz
+backups/
+coverage/
+
+# Local platform storage
+storage-local/
+
+# Build output (deployments build fresh; see docs/DEPLOYMENT.md)
+/dist/

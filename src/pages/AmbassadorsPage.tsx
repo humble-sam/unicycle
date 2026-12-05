@@ -130,7 +130,7 @@ const AmbassadorsPage = () => {
 
   const fetchApplicationStatus = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('access_token');
       const res = await fetch(`${API_URL}/ambassadors/my-application`, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -163,7 +163,7 @@ const AmbassadorsPage = () => {
 
     setSubmitting(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('access_token');
       const res = await fetch(`${API_URL}/ambassadors/apply`, {
         method: 'POST',
         headers: {

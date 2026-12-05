@@ -1,4 +1,8 @@
 import { useEffect, useState } from "react";
+import { StartChatButton } from "@/components/dm/StartChatButton";
+import { FlatFacts, FlatSafetyTips } from "@/components/market/FlatDetails";
+import { ListingOwnerActions } from "@/components/market/ListingOwnerActions";
+import type { FlatInfo, Listing } from "@/components/market/flats";
 import { useParams, useNavigate } from "react-router-dom";
 import { authApi, productsApi } from "@/lib/api";
 import Header from "@/components/Header";
@@ -44,7 +48,9 @@ import { Label } from "@/components/ui/label";
 
 interface Product {
   id: string;
-  user_id: string;
+  is_mine?: boolean;
+  visibility?: "college" | "city";
+  city?: string | null;
   title: string;
   description: string | null;
   price: number;
@@ -56,10 +62,9 @@ interface Product {
   is_active: boolean | null;
   created_at: string;
   seller_name?: string;
-  seller_avatar?: string;
   seller_college?: string;
-  seller_phone?: string;
-  seller_email?: string;
+  is_sold?: boolean;
+  flat?: FlatInfo | null;
 }
 
 const conditionLabels: Record<string, string> = {
@@ -182,7 +187,7 @@ const ProductDetailPage = () => {
             <AlertCircle className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
             <h1 className="text-2xl font-bold text-foreground mb-2">Product Not Found</h1>
             <p className="text-muted-foreground mb-6">
-              This product may have been removed or is no longer available.
+              This listing isn't available in your college or city, or it was removed.
             </p>
             <Button variant="sell" onClick={() => navigate("/browse")}>
               Browse Products
@@ -194,7 +199,9 @@ const ProductDetailPage = () => {
     );
   }
 
-  const isOwnProduct = currentUserId === product.user_id;
+  const isOwnProduct = Boolean(product.is_mine);
+  const flat = product.category === "flats" ? product.flat || null : null;
+  const soldLabel = flat ? "Rented" : "Sold";
   const isWishlisted = isInWishlist(product.id);
 
   return (
@@ -282,9 +289,14 @@ const ProductDetailPage = () => {
           <div className="space-y-6">
             {/* Badges */}
             <div className="flex flex-wrap gap-2">
-              <Badge className={`${conditionColors[product.condition] || conditionColors["good"]} border`}>
-                {conditionLabels[product.condition] || product.condition}
-              </Badge>
+              {product.is_sold && <Badge className="border-0 bg-foreground text-background">{soldLabel}</Badge>}
+              {flat ? (
+                <Badge variant="outline" className="uppercase">{flat.type === "pg" ? "PG" : flat.type === "room" ? "Room" : "Flat"}</Badge>
+              ) : (
+                <Badge className={`${conditionColors[product.condition] || conditionColors["good"]} border`}>
+                  {conditionLabels[product.condition] || product.condition}
+                </Badge>
+              )}
               {product.negotiable && (
                 <Badge variant="outline" className="gap-1">
                   <Tag className="w-3 h-3" />
@@ -296,8 +308,15 @@ const ProductDetailPage = () => {
               )}
             </div>
 
+            {product.is_sold && !isOwnProduct && (
+              <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">This listing has been marked as {soldLabel.toLowerCase()}.</p>
+            )}
+
+            {/* Owner actions: edit, mark sold / rented, delete (round 3) */}
+            {isOwnProduct && <ListingOwnerActions listing={product as unknown as Listing} onChanged={() => window.location.reload()} />}
+
             {/* Wishlist Button */}
-            {!isOwnProduct && (
+            {!isOwnProduct && !product.is_sold && (
               <div className="space-y-2">
                 <Button
                   variant={isWishlisted ? "destructive" : "outline"}
@@ -324,17 +343,20 @@ const ProductDetailPage = () => {
               <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-3">
                 {product.title}
               </h1>
-              <p className="text-3xl md:text-4xl font-bold text-primary">
-                {product.price === 0 ? "FREE" : `₹${product.price.toLocaleString()}`}
-              </p>
+              {!flat && (
+                <p className="text-3xl md:text-4xl font-bold text-primary">
+                  {product.price === 0 ? "FREE" : `₹${product.price.toLocaleString()}`}
+                </p>
+              )}
             </div>
+            {flat && <FlatFacts flat={flat} />}
 
             {/* Meta Info */}
             <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-              {product.college && (
+              {product.seller_college && (
                 <span className="flex items-center gap-1.5">
                   <MapPin className="w-4 h-4" />
-                  {product.college}
+                  {product.seller_college}{product.visibility === "city" && product.city ? ` · ${product.city}` : ""}
                 </span>
               )}
               <span className="flex items-center gap-1.5">
@@ -358,15 +380,7 @@ const ProductDetailPage = () => {
               <h2 className="font-semibold text-foreground mb-4">Seller Information</h2>
               <div className="flex items-center gap-4 mb-4">
                 <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center overflow-hidden">
-                  {product.seller_avatar ? (
-                    <img
-                      src={product.seller_avatar}
-                      alt={product.seller_name || "Seller"}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <User className="w-6 h-6 text-muted-foreground" />
-                  )}
+                  <User className="w-6 h-6 text-muted-foreground" />
                 </div>
                 <div>
                   <p className="font-semibold text-foreground">
@@ -380,86 +394,26 @@ const ProductDetailPage = () => {
 
               {isOwnProduct ? (
                 <div className="p-3 rounded-lg bg-muted text-sm text-muted-foreground text-center">
-                  This is your listing
+                  This is your listing · {product.visibility === "city" ? "visible across your city" : "visible to your college"}
                 </div>
-              ) : (
-                <div className="space-y-3">
-                  {!currentUserId ? (
-                    <Button
-                      className="w-full gap-2"
-                      onClick={() => navigate('/auth')}
-                    >
-                      <LogIn className="w-4 h-4" />
-                      Login to contact seller
-                    </Button>
-                  ) : product.seller_phone ? (
-                    <>
-                      <Button
-                        variant="sell"
-                        className="w-full gap-2"
-                        onClick={async () => {
-                          try {
-                            await productsApi.contact(product.id);
-                            window.open(`tel:${product.seller_phone}`, "_blank");
-                            toast({
-                              title: "Contacting Seller",
-                              description: "Wait for response, the product is delisted now.",
-                            });
-                            // Refresh product state to show it's inactive if needed
-                            setProduct(prev => prev ? { ...prev, is_active: false } : null);
-                          } catch (error) {
-                            window.open(`tel:${product.seller_phone}`, "_blank");
-                          }
-                        }}
-                      >
-                        <Phone className="w-4 h-4" />
-                        Call Seller
-                      </Button>
-                      <Button
-                        variant="outline"
-                        className="w-full gap-2"
-                        onClick={async () => {
-                          try {
-                            await productsApi.contact(product.id);
-                            const message = encodeURIComponent(
-                              `Hi! I'm interested in your listing "${product.title}" on UniCycle.`
-                            );
-                            window.open(`https://wa.me/${product.seller_phone!.replace(/\D/g, "")}?text=${message}`, "_blank");
-                            toast({
-                              title: "Message Sent",
-                              description: "Wait for response, the product is delisted now.",
-                            });
-                            setProduct(prev => prev ? { ...prev, is_active: false } : null);
-                          } catch (error) {
-                            const message = encodeURIComponent(
-                              `Hi! I'm interested in your listing "${product.title}" on UniCycle.`
-                            );
-                            window.open(`https://wa.me/${product.seller_phone!.replace(/\D/g, "")}?text=${message}`, "_blank");
-                          }
-                        }}
-                      >
-                        <MessageCircle className="w-4 h-4" />
-                        WhatsApp
-                      </Button>
-                    </>
-                  ) : (
-                    <div className="p-3 rounded-lg bg-muted text-sm text-muted-foreground text-center">
-                      Seller has not provided contact info
-                    </div>
-                  )}
+              ) : product.is_sold ? null : (
+                <div className="space-y-2">
+                  <StartChatButton context={{ type: "listing", id: product.id }} label={flat ? "Enquire" : "Contact seller"} variant="default" size="lg" className="min-h-12 w-full"
+                    defaultMessage={`Hi! Is "${product.title}" still available?`} />
+                  <p className="text-xs text-muted-foreground">Messages stay inside Unicycle. You can chat anonymously or under your name.</p>
                 </div>
               )}
             </div>
 
             {/* Safety Tips */}
-            <div className="p-4 rounded-xl bg-muted/50 border border-border text-sm">
+            {flat ? <FlatSafetyTips /> : <div className="p-4 rounded-xl bg-muted/50 border border-border text-sm">
               <p className="font-medium text-foreground mb-1">Safety Tips</p>
               <ul className="text-muted-foreground space-y-1">
                 <li>- Meet in a public place on campus</li>
                 <li>- Inspect the item before payment</li>
                 <li>- Don't share personal financial details</li>
               </ul>
-            </div>
+            </div>}
           </div>
         </div>
       </main>

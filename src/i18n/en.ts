@@ -1,0 +1,62 @@
+// English UI strings. Keys are grouped by area; Hinglish mirrors this shape (hinglish.ts).
+const en = {
+  nav: {
+    home: "Home", explore: "Explore", marketplace: "Marketplace", freelancing: "Freelancing", buySell: "Buy & Sell",
+    lounge: "Coding Community", communities: "Communities", messages: "Messages", events: "Events",
+    notifications: "Notifications", profile: "Profile", saved: "Saved", settings: "Settings", signIn: "Sign in",
+    join: "Join Unicycle", sell: "Sell an item", signOut: "Sign out", dashboard: "My listings", wishlist: "Wishlist",
+    search: "Search posts, people, communities…", help: "Help", privacy: "Privacy", terms: "Terms", safety: "Safety",
+    admin: "Admin", collapse: "Collapse sidebar", expand: "Expand sidebar", menu: "Menu", more: "More",
+  },
+  common: {
+    loading: "Loading…", retry: "Try again", cancel: "Cancel", save: "Save", saved: "Saved", delete: "Delete",
+    edit: "Edit", edited: "edited", reply: "Reply", report: "Report", share: "Share", copied: "Link copied",
+    members: "members", member: "member", online: "online", post: "Post", posts: "posts", comments: "comments",
+    comment: "Comment", send: "Send", join: "Join", joined: "Joined", leave: "Leave", follow: "Follow",
+    following: "Following", unfollow: "Unfollow", block: "Block", unblock: "Unblock", anonymous: "Anonymous",
+    verified: "Verified student", notConfigured: "Not configured", empty: "Nothing here yet", seeAll: "See all",
+    back: "Back", close: "Close", create: "Create", submit: "Submit", errorTitle: "Something went wrong",
+    signInToContinue: "Sign in to take part", pinned: "Pinned", locked: "Locked", removed: "Removed",
+    pending: "Awaiting approval", announcement: "Announcement",
+  },
+  theme: { light: "Light", dark: "Dark", system: "System", toggle: "Toggle theme" },
+  lang: { label: "Language", en: "English", hinglish: "Hinglish" },
+  home: {
+    eyebrow: "The student network for buying, selling, freelancing and talking",
+    heroTitle: "Your campus, in motion.",
+    heroSub: "Buy and sell with verified students, find gigs and collaborators, and keep up with everything happening across your campus and city.",
+    ctaJoin: "Join Unicycle", ctaExplore: "Explore communities",
+    marquee: "Live communities",
+    spotlightEyebrow: "Three ways in",
+    spotlightTitle: "Pick a room. Start a conversation.",
+    enterSection: "Enter section",
+    noPostsYet: "No posts yet — be the first.",
+    visionEyebrow: "How it works",
+    visionTitle: "Every campus is a living community.",
+    platformEyebrow: "The platform",
+    platformTitle: "From first hello to your next deal.",
+    trustEyebrow: "Designed for trust",
+    trustTitle: "Real students. Your rules. Calm, moderated spaces.",
+    statsTitle: "Happening on Unicycle",
+    latestEyebrow: "Latest from the community",
+    latestTitle: "What students are talking about",
+    finalTitle: "Your campus is already talking.",
+    finalSub: "Join in — it takes less than a minute.",
+  },
+  feed: {
+    hot: "Hot", new: "New", top: "Top", controversial: "Controversial", today: "Today", week: "This week",
+    month: "This month", year: "This year", all: "All time", homeFeed: "Your feed", allFeed: "Everything",
+    createPost: "Create post", noPosts: "No posts here yet", loadMore: "Load more", endOfFeed: "You're all caught up",
+  },
+  chat: {
+    placeholder: "Message #{channel}", dmPlaceholder: "Message {name}", typing: "{names} is typing…",
+    typingMany: "Several people are typing…", jumpToPresent: "Jump to present", thread: "Thread", pins: "Pinned messages",
+    membersPanel: "Members", noMessages: "This is the start of #{channel}.", readOnly: "Only moderators can post here.",
+    voiceNotConfigured: "Voice isn't configured on this server yet.", joinVoice: "Join voice", leaveVoice: "Leave",
+    mute: "Mute", unmute: "Unmute", recording: "Recording…", forwarded: "Forwarded", deletedMessage: "Message deleted",
+    connectionWs: "Live", connectionPolling: "Live (fallback mode)", connectionOffline: "Reconnecting…",
+  },
+};
+
+export type Dictionary = typeof en;
+export default en;

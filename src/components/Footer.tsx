@@ -1,121 +1,56 @@
 import { Link } from "react-router-dom";
-import { Shield, Users, Heart, Phone, MessageCircle } from "lucide-react";
+import { Instagram, Linkedin, Twitter } from "lucide-react";
+import { Logo, CloudField } from "@/components/shell/Brand";
+import { useI18n } from "@/i18n";
+
+// Social links render only when real URLs are configured at build time (VITE_SOCIAL_*). No placeholders.
+const SOCIALS = [
+  { href: import.meta.env.VITE_SOCIAL_INSTAGRAM as string | undefined, label: "Instagram", icon: Instagram },
+  { href: import.meta.env.VITE_SOCIAL_LINKEDIN as string | undefined, label: "LinkedIn", icon: Linkedin },
+  { href: import.meta.env.VITE_SOCIAL_X as string | undefined, label: "X", icon: Twitter },
+].filter((s) => s.href && /^https:\/\//.test(s.href));
 
 const Footer = () => {
+  const { t } = useI18n();
+  const groups = [
+    { title: "Product", links: [{ to: "/browse", label: t("nav.marketplace") }, { to: "/freelancing", label: t("nav.freelancing") }, { to: "/events", label: t("nav.events") }] },
+    { title: "Sections", links: [{ to: "/c/unicycle-general", label: "Unicycle General" }, { to: "/browse", label: t("nav.marketplace") }, { to: "/c/coding-community", label: t("nav.lounge") }] },
+    { title: "Help", links: [{ to: "/help", label: t("nav.help") }, { to: "/safety", label: t("nav.safety") }, { to: "/about", label: "About" }, { to: "/ambassadors", label: "Ambassadors" }] },
+    { title: "Legal", links: [{ to: "/privacy", label: t("nav.privacy") }, { to: "/disclaimer", label: t("settings.disclaimer") }, { to: "/terms", label: t("nav.terms") }] },
+  ];
   return (
-    <footer className="bg-primary text-primary-foreground">
-      <div className="container py-8 sm:py-12 md:py-16">
-        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 md:gap-12">
-          {/* Brand */}
-          <div className="col-span-2 sm:col-span-2 md:col-span-1">
-            <Link to="/" className="flex items-center gap-2 mb-4">
-              <img
-                src="/unicycle-logo.svg?v=2"
-                alt="UniCycle"
-                className="w-9 h-9 rounded-xl"
-              />
-              <span className="text-xl font-bold text-primary-foreground tracking-tight">
-                UniCycle
-              </span>
-            </Link>
-            <p className="text-primary-foreground/70 text-sm leading-relaxed mb-2">
-              The trusted marketplace for students. Buy and sell within your campus community.
-            </p>
-            <p className="text-sm text-secondary font-medium italic">
-              "From One Student to Another"
-            </p>
+    <footer className="relative mt-auto overflow-hidden border-t border-border/60">
+      <div className="sky-backdrop absolute inset-0 rotate-180 opacity-70" aria-hidden="true" />
+      <CloudField className="top-auto h-48 opacity-60" />
+      <div className="container relative py-16">
+        <div className="grid gap-10 md:grid-cols-[1.2fr_repeat(4,1fr)]">
+          <div className="max-w-xs">
+            <Logo />
+            <p className="mt-4 text-sm text-muted-foreground">The student network for buying, selling, freelancing and talking — built for campuses in India.</p>
+            {SOCIALS.length > 0 && (
+              <div className="mt-5 flex gap-2">
+                {SOCIALS.map((s) => (
+                  <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} className="flex h-9 w-9 items-center justify-center rounded-full border bg-card text-muted-foreground hover:text-foreground">
+                    <s.icon className="h-4 w-4" />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
-
-          {/* Quick Links */}
-          <div>
-            <h4 className="font-semibold mb-4 text-primary-foreground">Quick Links</h4>
-            <ul className="space-y-3">
-              <li>
-                <Link to="/browse" className="text-sm text-primary-foreground/70 hover:text-secondary transition-colors">
-                  Browse Items
-                </Link>
-              </li>
-              <li>
-                <Link to="/sell" className="text-sm text-primary-foreground/70 hover:text-secondary transition-colors">
-                  Sell an Item
-                </Link>
-              </li>
-              <li>
-                <Link to="/terms" className="text-sm text-primary-foreground/70 hover:text-secondary transition-colors">
-                  Terms & Conditions
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Resources */}
-          <div>
-            <h4 className="font-semibold mb-4 text-primary-foreground">Resources</h4>
-            <ul className="space-y-3">
-              <li>
-                <Link to="/safety" className="text-sm text-primary-foreground/70 hover:text-secondary transition-colors flex items-center gap-2">
-                  <Shield className="h-4 w-4" />
-                  Safety Guidelines
-                </Link>
-              </li>
-              <li>
-                <Link to="/ambassadors" className="text-sm text-primary-foreground/70 hover:text-secondary transition-colors flex items-center gap-2">
-                  <Users className="h-4 w-4" />
-                  Campus Ambassadors
-                </Link>
-              </li>
-              <li>
-                <Link to="/about" className="text-sm text-primary-foreground/70 hover:text-secondary transition-colors flex items-center gap-2">
-                  <Heart className="h-4 w-4" />
-                  About UniCycle
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Contact */}
-          <div>
-            <h4 className="font-semibold mb-4 text-primary-foreground">Get in Touch</h4>
-            <p className="text-sm text-primary-foreground/70 mb-4">
-              Have questions? We're here to help.
-            </p>
-            <ul className="space-y-3">
-              <li>
-                <a
-                  href="tel:+918726629803"
-                  className="text-sm text-primary-foreground/70 hover:text-secondary transition-colors flex items-center gap-2"
-                >
-                  <Phone className="h-4 w-4" />
-                  +91 87266 29803
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://wa.me/918726629803"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm text-primary-foreground/70 hover:text-secondary transition-colors flex items-center gap-2"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  WhatsApp Support
-                </a>
-              </li>
-              <li>
-                <a
-                  href="mailto:hello@unicycle.digital"
-                  className="text-sm text-secondary hover:text-secondary/80 transition-colors font-medium"
-                >
-                  hello@unicycle.digital
-                </a>
-              </li>
-            </ul>
-          </div>
+          {groups.map((g) => (
+            <div key={g.title}>
+              <h2 className="eyebrow">{g.title}</h2>
+              <ul className="mt-4 space-y-2.5">
+                {g.links.map((l) => (
+                  <li key={l.to}><Link to={l.to} className="text-sm text-foreground/80 hover:text-foreground">{l.label}</Link></li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-
-        <div className="border-t border-primary-foreground/10 mt-10 pt-8 flex items-center justify-center">
-          <p className="text-gray-400 text-sm">
-            &copy; {new Date().getFullYear()} UniCycle. All rights reserved.
-          </p>
+        <div className="mt-14 flex flex-col gap-2 border-t border-border/60 pt-6 text-xs text-muted-foreground sm:flex-row sm:justify-between">
+          <span>© {new Date().getFullYear()} Unicycle. Made by students, for students.</span>
+          <span>Unicycle never handles payments between students.</span>
         </div>
       </div>
     </footer>

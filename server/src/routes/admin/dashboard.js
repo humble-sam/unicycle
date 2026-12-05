@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../../config/database');
-const { authenticateAdmin } = require('../../middleware/adminAuth');
+const { authenticateAdmin, isAdmin } = require('../../middleware/adminAuth');
 
 // Apply auth to all routes
 router.use(authenticateAdmin);
@@ -12,7 +12,7 @@ router.get('/overview', async (req, res) => {
     const period = parseInt(req.query.period) || 30;
 
     // Get total counts
-    const [[{ total_users }]] = await db.query('SELECT COUNT(*) as total_users FROM users');
+    const [[{ total_users }]] = await db.query('SELECT COUNT(*) as total_users FROM users WHERE deleted_at IS NULL');
     const [[{ total_products }]] = await db.query('SELECT COUNT(*) as total_products FROM products');
     const [[{ active_products }]] = await db.query('SELECT COUNT(*) as active_products FROM products WHERE is_active = TRUE');
     const [[{ total_sellers }]] = await db.query('SELECT COUNT(DISTINCT user_id) as total_sellers FROM products');
@@ -147,12 +147,13 @@ router.get('/charts/colleges', async (req, res) => {
   try {
     const [data] = await db.query(`
       SELECT
-        COALESCE(p.college, 'Unknown') as college,
-        COUNT(DISTINCT p.user_id) as users_count,
-        COUNT(*) as products_count
-      FROM profiles p
-      LEFT JOIN products pr ON p.user_id = pr.user_id
-      GROUP BY p.college
+        COALESCE(co.name, 'No college (onboarding pending)') as college,
+        COUNT(DISTINCT u.id) as users_count,
+        (SELECT COUNT(*) FROM products pr WHERE pr.college_id = co.id) as products_count
+      FROM users u
+      LEFT JOIN colleges co ON co.id = u.college_id
+      WHERE u.deleted_at IS NULL
+      GROUP BY co.id, co.name
       ORDER BY users_count DESC
       LIMIT 20
     `);
@@ -193,7 +194,7 @@ router.get('/top-products', async (req, res) => {
 });
 
 // Get recent users
-router.get('/recent-users', async (req, res) => {
+router.get('/recent-users', isAdmin, async (req, res) => {
   try {
     const limit = parseInt(req.query.limit) || 10;
 
@@ -205,11 +206,13 @@ router.get('/recent-users', async (req, res) => {
         u.last_sign_in,
         u.is_suspended,
         p.full_name,
-        p.college,
+        co.name as college,
         p.avatar_url,
         (SELECT COUNT(*) FROM products WHERE user_id = u.id) as products_count
       FROM users u
       LEFT JOIN profiles p ON u.id = p.user_id
+      LEFT JOIN colleges co ON co.id = u.college_id
+      WHERE u.deleted_at IS NULL
       ORDER BY u.created_at DESC
       LIMIT ?
     `, [limit]);
@@ -276,7 +279,7 @@ router.get('/engagement', async (req, res) => {
 });
 
 // Get activity logs
-router.get('/activity-logs', async (req, res) => {
+router.get('/activity-logs', isAdmin, async (req, res) => {
   try {
     const limit = parseInt(req.query.limit) || 50;
     const offset = parseInt(req.query.offset) || 0;

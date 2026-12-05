@@ -37,7 +37,7 @@ cp server/.env.example server/.env                               # fill DB_* and
 npm --prefix server run migrate                                  # community platform tables (idempotent)
 
 # 3. Optional demo data (local development only; refuses to run in production)
-DEMO_MODE=true DEMO_PASSWORD=demo-pass-2026 npm --prefix server run seed:demo
+DEMO_MODE=true npm --prefix server run seed:demo
 
 # 4. Run (two terminals)
 npm --prefix server start         # API on :3000 (+ WebSocket at /ws)

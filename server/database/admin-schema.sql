@@ -56,7 +56,7 @@ ALTER TABLE products
 
 -- =====================================================
 -- CREATE DEFAULT SUPER ADMIN
--- Password: admin123 (CHANGE THIS IMMEDIATELY)
+-- Initial setup only; rotate credentials after first login
 -- Hash generated with bcrypt, 12 rounds
 -- =====================================================
 INSERT INTO admins (id, email, password_hash, full_name, role, is_active)
@@ -69,5 +69,4 @@ VALUES (
     TRUE
 ) ON DUPLICATE KEY UPDATE email = email;
 
--- Note: The default password is 'admin123'
--- IMPORTANT: Change this password immediately after first login!
+-- IMPORTANT: Rotate this default seed credential immediately after first login!

@@ -8,6 +8,7 @@
  * Requires the app and API running, plus Chrome or Edge installed. Creates throwaway @example.test accounts.
  */
 import { chromium } from "playwright-core";
+import { randomBytes } from "node:crypto";
 
 const BASE = process.argv[2] || "http://localhost:3000";
 const API = process.argv[3] || `${BASE}/api`;
@@ -28,13 +29,14 @@ async function collegeId(name) {
 
 async function apiSignup(name) {
   const email = `e2e.${name.toLowerCase()}.${stamp}@example.test`;
+  const testPass = randomBytes(8).toString("hex");
   const res = await fetch(`${API}/auth/signup`, {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password: "e2e-pass-123", fullName: `${name} E2E`, collegeId: await collegeId("IIIT Bhopal"), consent: "true" }),
+    body: JSON.stringify({ email, password: testPass, fullName: `${name} E2E`, collegeId: await collegeId("IIIT Bhopal"), consent: "true" }),
   });
   const data = await res.json();
   if (res.status !== 201) throw new Error(`signup failed: ${JSON.stringify(data)}`);
-  return { email, password: "e2e-pass-123", name: `${name} E2E` };
+  return { email, password: testPass, name: `${name} E2E` };
 }
 
 async function login(page, user) {

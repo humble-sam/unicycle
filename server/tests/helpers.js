@@ -8,14 +8,15 @@
  */
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 
 process.env.NODE_ENV = 'test';
 process.env.DB_HOST = process.env.TEST_DB_HOST || '127.0.0.1';
 process.env.DB_PORT = process.env.TEST_DB_PORT || '3307';
 process.env.DB_USER = process.env.TEST_DB_USER || 'unicycle';
-process.env.DB_PASSWORD = process.env.TEST_DB_PASSWORD || 'unicycle_local_dev';
+process.env.DB_PASSWORD = process.env.TEST_DB_PASSWORD ?? '';
 process.env.DB_NAME = process.env.TEST_DB_NAME || 'unicycle_test';
-process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret-not-for-production-0123456789';
+process.env.JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
 process.env.STORAGE_LOCAL_DIR = path.join(__dirname, '..', '..', 'storage-local', 'test');
 process.env.ENV_FILE = '.env.test.does-not-exist';
 process.env.REALTIME_WEBSOCKET = 'on';
@@ -80,8 +81,9 @@ async function signup(name = 'Test User', extra = {}) {
     ? { collegeId: 'other', collegeOtherName: extra.other.name, cityId: extra.other.cityId, cityOtherName: extra.other.cityText }
     : { collegeId: await collegeId(extra.college || 'IIIT Bhopal') };
   const phone = extra.phone || uniquePhone();
+  const testPass = crypto.randomBytes(8).toString('hex');
   const res = await api().post('/api/auth/signup').send({
-    email, password: 'password123', fullName: name, phone, ...college, consent: 'true',
+    email, password: testPass, fullName: name, phone, ...college, consent: 'true',
   });
   if (res.status !== 201) throw new Error(`signup failed: ${res.status} ${JSON.stringify(res.body)}`);
   return { token: res.body.accessToken, user: res.body.user, id: res.body.user.id, username: res.body.user.profile.username, email, phone };

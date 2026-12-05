@@ -8,7 +8,7 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "start": "cd server && node src/index.js",
-    "postinstall": "cd server && npm install --omit=dev",
+    "postinstall": "sh deploy/postinstall.sh",
     "lint": "eslint .",
     "preview": "vite preview",
     "e2e": "node e2e/smoke.mjs"

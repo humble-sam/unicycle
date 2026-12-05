@@ -18,9 +18,16 @@ const safeRequire = (name, optional = false) => {
 };
 
 // 1. Load dotenv (Safe)
+const fs = safeRequire('fs');
+const os = safeRequire('os');
 try {
   const envFile = process.env.NODE_ENV === 'production' ? '.env.production' : '.env';
   require('dotenv').config({ path: path.join(__dirname, '..', process.env.ENV_FILE || envFile) });
+  // Fallback for Hostinger hbuilds deployments where secrets are stored outside ephemeral build dirs
+  if (process.env.NODE_ENV !== 'test' && !process.env.DB_NAME && fs && os) {
+    const sharedEnv = path.join(os.homedir(), 'domains/unicycle.digital/storage/.env.production');
+    if (fs.existsSync(sharedEnv)) require('dotenv').config({ path: sharedEnv });
+  }
 } catch (e) {
   startupErrors.push(`Dotenv load error: ${e.message}`);
 }
@@ -29,7 +36,6 @@ try {
 const helmet = safeRequire('helmet');
 const cors = safeRequire('cors');
 const rateLimit = safeRequire('express-rate-limit');
-const fs = safeRequire('fs');
 
 // 3. Initialize Global Handlers
 process.on('uncaughtException', (err) => {
